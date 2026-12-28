@@ -1,0 +1,236 @@
+================================================================================
+ 自定义启动画面  ·  Start screen
+ Custom Start Screen — a mod for Phigros++
+
+ 中英对照版  /  Bilingual edition (中文 / English)
+ 对应 README.md，纯文本版本  /  The plain-text twin of README.md
+================================================================================
+
+
+--------------------------------------------------------------------------------
+ 一、简介  /  1. What it is
+--------------------------------------------------------------------------------
+
+一个给 Phigros++ 的 Lua mod：把游戏启动时的标题画面换成你自己的。它只在标题
+场景 SplashScene3 上叠一层画面和一轨音乐：不改判定、不改谱面、不影响成绩与
+回放；点一下屏幕照样进游戏，和原版一模一样。
+
+A Lua mod for Phigros++. It replaces the title screen you see at launch with one of
+your own. It only overlays a picture and one audio track on the title scene
+(SplashScene3): no change to the judgement, the charts, the scores or the replays.
+Tapping the screen still starts the game, exactly like the stock title screen.
+
+  - 选一张谱面：启动画面直接用这首曲的曲绘，并列出曲名、曲师、曲绘、谱师、
+    难度和定数。
+    Pick a chart: the screen uses that song's illustration and lists its title,
+    composer, illustrator, charter, difficulty and constant.
+
+  - 自定义图片：换成你自己的 PNG / JPG，也可以直接在设置里从相册挑。
+    Your own picture: any PNG / JPG, or picked from the gallery right in the
+    settings.
+
+  - 自定义音乐：换成你自己的 OGG / MP3 / WAV 等音频，音量和循环都能调。
+    Your own music: OGG / MP3 / WAV and friends, with volume and looping.
+
+  - 还有标题文字、渐入淡出、缓慢推近、闪烁的「点击屏幕开始」、音乐载入提示。
+    Plus a custom title line, fade in and out, a slow push-in, a blinking
+    "tap to start" and a hint while the music loads.
+
+
+--------------------------------------------------------------------------------
+ 二、安装  /  2. Installing
+--------------------------------------------------------------------------------
+
+把 start-screen 整个文件夹放进 Phigros++ 的 mods 目录：
+
+Put the whole start-screen folder into Phigros++'s mods directory:
+
+    phigros++/
+      mods/
+        start-screen/
+          init.lua
+          start.png     <- 自带的示例图片，可换成你自己的
+                           the sample picture, replace it with your own
+
+或者直接把 phigros-start-screen.zip 解压到 phigros++/ 下（压缩包里已经是
+mods/start-screen/ 的结构）。
+
+Or just unzip phigros-start-screen.zip into phigros++/ — the archive already has
+the mods/start-screen/ layout inside.
+
+目录一般在 / The folder is usually:
+
+  Android：/sdcard/Android/data/sh.molly.phigrosplusplus/files/phigros++/mods/
+  PC 端调试、iOS：见 Phigros++ 的「Development」文档
+  PC debugging and iOS: see Phigros++'s "Development" page
+
+放好后重启游戏，进「设置 → Start screen」就能看到这个 mod 的选项。
+
+Restart the game afterwards; the mod's rows are in Settings -> Start screen.
+
+
+--------------------------------------------------------------------------------
+ 三、设置项  /  3. Settings
+--------------------------------------------------------------------------------
+
+  自定义启动画面        总开关，关掉就和原版一样。
+  Custom start screen   Master switch; off means the stock title screen.
+
+  画面                  自定义图片：用自己的图（默认先用 mod 自带的 start.png）。
+                       谱面曲绘：用所选谱面的插画。
+  Picture               Your own image: a picture of yours (start.png ships as the
+                       default). Chart art: the illustration of the chart picked.
+
+  音乐                  自定义音乐：播自己的音频。
+                       游戏原声：保留游戏标题画面的音乐。
+  Music                 Your own music, or the game's own title screen music.
+
+  循环播放音乐          音乐循环播放。
+  Loop the music        Play the track on repeat.
+
+  音乐音量              0 – 1。
+  Volume                0 – 1.
+
+  显示曲目信息          选了谱面时，是否在画面上显示曲名、曲师、难度、谱师。
+  Show the chart        With a chart picked, show its title, composer, difficulty
+                       and charter on the screen.
+
+  选择谱面              打开曲目列表（可按曲名 / 曲师搜索），点一首再选难度
+                       EZ / HD / IN / AT。
+  Pick a chart          Opens the song list (search by title or composer); tap a
+                       song, then pick EZ / HD / IN / AT.
+
+  选择图片              从系统文件选择器挑一张图，自动存进
+                       phigros++/start-screen/。
+  Pick a picture        Choose an image with the system file picker; it is stored
+                       in phigros++/start-screen/.
+
+  选择音乐              挑一段音频，同上。
+  Pick music            Choose an audio file, same as above.
+
+  标题文字              没选谱面时，画面上那个大标题写什么。
+  Title line            What the big title says when no chart is picked.
+
+  预览                  当场在当前界面预览一次（点屏幕任意处关闭，15 秒自动关）。
+  Preview               Preview the screen right here (tap anywhere to close, it
+                       closes by itself after 15 seconds).
+
+所有选择都记在 phigros++/start-screen.json，重启后还在。
+
+Everything picked is saved in phigros++/start-screen.json and survives a restart.
+
+
+--------------------------------------------------------------------------------
+ 四、不放文件也能用  /  4. It works without picking anything
+--------------------------------------------------------------------------------
+
+除了在设置里挑，也可以直接把文件放到 mods/start-screen/ 里，名字固定：
+
+Besides picking in the settings, you can drop files into mods/start-screen/ with
+fixed names:
+
+    mods/start-screen/
+      start.png  或 start.jpg                                   <- 启动图片
+      start.ogg / .mp3 / .wav / .opus / .flac / .m4a            <- 启动音乐
+
+      即：start.png or start.jpg = the picture
+          start.ogg / .mp3 / .wav / .opus / .flac / .m4a = the music
+
+设置里挑过的文件优先于这里的同名文件（想回到文件夹里的文件，删掉
+start-screen.json 里对应的 image / music 即可，或者重新挑一次）。
+
+A file picked in the settings wins over a file in the folder. To go back to the
+folder's file, delete the "image" / "music" entry in start-screen.json, or simply
+pick again.
+
+
+--------------------------------------------------------------------------------
+ 五、关于「用谱面的音乐」  /  5. About "the chart's music"
+--------------------------------------------------------------------------------
+
+内置曲的音频在游戏的加密资源包里，Phigros++ 的 mod 读不到（它只给 mod 曲绘和
+谱面数据），所以：
+
+The built-in songs' audio lives in the game's encrypted asset bundles, and a
+Phigros++ mod cannot read it (a mod is given the illustrations and the chart data
+only). So:
+
+  - 谱面模式 = 曲绘 + 曲目信息，音乐仍然是你的自定义音频或游戏原声。
+    Chart mode = the illustration plus the song's details; the music stays your
+    own file, or the game's own.
+
+  - 想听某首歌，自己准备一个音频文件（「选择音乐」，或放 start.ogg），和选中的
+    谱面搭配即可。
+    To hear a particular song, bring an audio file of your own ("Pick music", or
+    start.ogg) and pair it with the chart you picked.
+
+
+--------------------------------------------------------------------------------
+ 六、音频格式与内存  /  6. Audio formats and memory
+--------------------------------------------------------------------------------
+
+音乐是用 phigrospp.decode 整段解码成 AudioClip 的，占用内存约为：
+
+The music is decoded whole into an AudioClip with phigrospp.decode, and takes
+about:
+
+    时长(秒) × 采样率 × 声道数 × 4 字节
+    seconds × sample rate × channels × 4 bytes
+
+44.1 kHz 立体声大约每分钟 21 MB。建议：
+
+That is roughly 21 MB per minute at 44.1 kHz stereo. Therefore:
+
+  - 用 30 秒 – 1 分钟的片段（再开「循环播放音乐」），既省内存又像原版开机音乐；
+    Use a 30-second to 1-minute clip (with "Loop the music" on): it saves memory
+    and still feels like the game's own launch music.
+
+  - 文件别超过 24 MB（超过会被跳过并提示）；
+    Keep the file under 24 MB; anything bigger is skipped with a message.
+
+  - OGG / OPUS 体积最小，MP3 兼容性最好，WAV 最稳但最大。
+    OGG / OPUS are the smallest, MP3 the most compatible, WAV the safest but the
+    biggest.
+
+
+--------------------------------------------------------------------------------
+ 七、兼容性 / 排错  /  7. Compatibility and troubleshooting
+--------------------------------------------------------------------------------
+
+  - 只在 SplashScene3（游戏标题画面）生效。如果哪天游戏改了这个场景名，画面就
+    不出现了——改 init.lua 顶部的 SCENE 常量即可。
+    It acts on SplashScene3 (the game's title screen) only. If the game ever
+    renames that scene, the screen stops showing; change the SCENE constant at
+    the top of init.lua.
+
+  - 「谱面曲绘」依赖游戏的曲绘资源。刚进标题画面时资源可能还没加载完，会先显示
+    深色底，加载完自动出现。
+    Chart art relies on the game's illustration assets. Right after the title
+    scene opens they may not be loaded yet: a dark screen shows first and the art
+    fades in once it is ready.
+
+  - 画面、字体取自当前场景；出现异常会打印到 Phigros++ 的日志（设置里的
+    「Open the log」），不会中断游戏。
+    The font comes from the current scene. Errors are printed to the Phigros++
+    log ("Open the log" in the settings) and never interrupt the game.
+
+  - 预览和实际启动用的是同一段代码。先在设置里按「预览」确认效果，再重启看最终
+    效果。
+    The preview runs the very same code as a real launch: check it with
+    "Preview", then restart for the real thing.
+
+
+--------------------------------------------------------------------------------
+ 八、文件  /  8. Files
+--------------------------------------------------------------------------------
+
+    init.lua        全部逻辑（约 460 行，纯 Lua，无外部依赖）
+                    all of the logic (~460 lines, plain Lua, no dependencies)
+    start.png       自带的示例启动图
+                    the sample start screen picture
+    README.txt      本文件，中英对照  /  this file, Chinese and English
+
+
+================================================================================
+ 完毕  /  End
+================================================================================
