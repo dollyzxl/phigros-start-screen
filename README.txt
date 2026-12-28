@@ -41,6 +41,15 @@ Tapping the screen still starts the game, exactly like the stock title screen.
  二、安装  /  2. Installing
 --------------------------------------------------------------------------------
 
+一、游戏内安装（推荐）  /  In game (recommended)
+
+  游戏里打开 Mods -> Install from GitHub，填 dollyzxl/phigros-start-screen，确认后点重载。
+  Open Mods -> Install from GitHub in the game, type dollyzxl/phigros-start-screen, confirm,
+  then reload. The installer reads mod.zip from the release and puts the mod in
+  phigros++/installed/dollyzxl/phigros-start-screen/; a newer release replaces it whole.
+
+二、手动安装  /  By hand
+
 把 start-screen 整个文件夹放进 Phigros++ 的 mods 目录：
 
 Put the whole start-screen folder into Phigros++'s mods directory:

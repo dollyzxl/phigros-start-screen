@@ -11,6 +11,13 @@
 
 ## 安装
 
+### 一、游戏内安装（推荐）
+
+游戏里打开 **Mods → Install from GitHub**，填 `dollyzxl/phigros-start-screen`，确认后点重载（reload）。
+安装器读的是 release 里的 `mod.zip`，会装到 `phigros++/installed/dollyzxl/phigros-start-screen/`，以后出新版本整包替换，不用手动删。
+
+### 二、手动安装
+
 把 `start-screen` 整个文件夹放进 Phigros++ 的 mods 目录：
 
 ```
