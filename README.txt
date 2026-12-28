@@ -96,8 +96,10 @@ Restart the game afterwards; the mod's rows are in Settings -> Start screen.
   画面                  自定义图片：用自己的图（默认先用 mod 自带的 start.png）。
                        谱面曲绘：用所选谱面的插画。
   Picture               Chart art (default): the picked chart's illustration.
-                       Custom image: a picture of yours (start.png ships as the
-                       default). Without a chart picked, your picture is used.
+                       Custom image: a picture of yours. Without a chart picked
+                       your picture is used; with a chart picked and no picture
+                       of your own chosen, the chart's art still shows (pick one
+                       under "Pick the image" to pin your own).
 
   音乐                  自定义音乐：播自己的音频。
                        游戏原声：保留游戏标题画面的音乐。

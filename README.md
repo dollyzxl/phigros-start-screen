@@ -47,7 +47,7 @@ phigros++/
 |---|---|
 | `Language / 语言` | `English`（默认）/ `中文` |
 | `Custom start screen` 自定义启动画面 | 总开关，关掉就和原版一样 |
-| `Picture` 画面 | `Chart art` 谱面曲绘（默认）：用所选谱面的插画；`Custom image` 自定义图片：用自己的图（默认先用 mod 自带的 `start.png`）。没选谱面时一律用自己的图 |
+| `Picture` 画面 | `Chart art` 谱面曲绘（默认）：用所选谱面的插画；`Custom image` 自定义图片：用自己的图。没选谱面时一律用自己的图；选过谱面又没自己挑过图时，即使这里还是 `Custom image` 也显示曲绘（想固定用自己的图，去「选择图片」挑一张） |
 | `Music` 音乐 | `Custom music` 自定义音乐：播自己的音频；`Game's own music` 游戏原声：保留游戏标题画面的音乐 |
 | `Loop the music` 循环播放音乐 | 音乐循环播放 |
 | `Volume` 音乐音量 | 0 – 1 |

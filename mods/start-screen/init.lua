@@ -246,7 +246,8 @@ local function build(preview)
   local s, level = chart()
   print(("start-screen: chart %s"):format(s and (s.id .. " [" .. tostring(level) .. "]") or "none"))
   local placed = false
-  if s and pictureBy() == ART then
+  -- a chart picked with no picture of the player's own stands for itself, whatever "Picture" was saved as
+  if s and (pictureBy() == ART or not state.image) then
     -- one of the game's own bars, the illustration cut to fill it: drawn past the edges since its bottom leans
     placed = pcall(ui.cover, canvas, "start-cover", { -400, 1380 }, { width + 800, 1380 }, s.id, level, true)
   end
