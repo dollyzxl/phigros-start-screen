@@ -5,7 +5,9 @@
 - **选一张谱面**：启动画面直接用这首曲的曲绘，并列出曲名、曲师、曲绘、谱师、难度和定数；
 - **自定义图片**：换成你自己的 PNG / JPG（也可以直接在设置里从相册挑）；
 - **自定义音乐**：换成你自己的 OGG / MP3 / WAV 等音频，音量、循环都能调；
-- 还有标题文字、渐入淡出、缓慢推近、闪烁的「点击屏幕开始」、音乐载入提示。
+- 还有标题文字、渐入淡出、缓慢推近、闪烁的「点击屏幕开始」、音乐载入提示；
+- **内置使用教程**：设置里点「How to use / 使用教程」，直接在游戏里看中英对照的完整用法；
+- **内置示例音乐**：自带 `DesultorySignals.technoplanet.ogg`（Desultory Signals / technoplanet，2 分 30 秒），什么都不准备也能直接听到音乐。
 
 它只在标题场景 `SplashScene3` 上叠一层画面和一轨音乐：**不改判定、不改谱面、不影响成绩与回放**，点一下屏幕照样进游戏，和原版一模一样。
 
@@ -27,7 +29,8 @@ phigros++/
   mods/
     start-screen/
       init.lua
-      start.png     ← 自带的示例图片，可换成你自己的
+      start.png                                ← 自带的示例图片，可换成你自己的
+      DesultorySignals.technoplanet.ogg        ← 自带的示例音乐
 ```
 
 或者直接把 `phigros-start-screen.zip` 解压到 `phigros++/` 下（压缩包里已经是 `mods/start-screen/` 的结构）。
@@ -56,6 +59,7 @@ phigros++/
 | `Pick the image` 选择图片 | 从系统文件选择器挑一张图，自动存进 `phigros++/start-screen/` |
 | `Pick the music` 选择音乐 | 挑一段音频，同上 |
 | `Title text` 标题文字 | 没选谱面时，画面上那个大标题写什么 |
+| `How to use` 使用教程 | 在游戏里打开一页中英对照的用法说明（叠在设置界面之上，点「关闭 / Close」返回） |
 | `Preview` 预览 | 当场在当前界面预览一次（点屏幕任意处关闭，15 秒自动关） |
 
 所有选择都记在 `phigros++/start-screen.json`，重启后还在。
@@ -87,7 +91,10 @@ phigros++/installed/<owner>/<name>/<id>.ogg   或   mods/start-screen/<id>.ogg
 
 之后每次选这条谱面，启动画面就自动播这首歌的音乐，不用再在设置里挑。换谱面就跟着换。
 
-优先级：设置里挑过的音乐（`选择音乐`）> 按曲目 id 命名的文件 > `start.ogg` > 游戏原声（什么都不放时保持游戏标题音乐）。日志里 `start-screen: music <路径>` 或 `music none` 会告诉你这次到底播哪个。
+文件名带不带结尾的 `.0` 都能认：曲目 id 是 `DesultorySignals.technoplanet.0`，你存成 `DesultorySignals.technoplanet.ogg` 一样能对上。
+
+优先级：设置里挑过的音乐（`选择音乐`）> 按曲目 id 命名的文件 > `start.ogg` > 内置的 `DesultorySignals.technoplanet.ogg` > 游戏原声。
+也就是说：**没选谱面、也没放任何文件时，启动画面放的就是内置的那首 Desultory Signals**；选了谱面而这首歌没有对应文件时，也回落到它。日志里 `start-screen: music <路径>` 或 `music none` 会告诉你这次到底播哪个。
 
 ## 音频格式与内存
 
@@ -124,8 +131,9 @@ Phigros++ 设置里的「Open the log」，搜 `start-screen:`：
 ## 文件
 
 ```
-init.lua        全部逻辑（约 598 行，纯 Lua，无外部依赖，中英双语）
-start.png       自带的示例启动图
+init.lua                            全部逻辑（约 647 行，纯 Lua，无外部依赖，中英双语）
+start.png                          自带的示例启动图（1920×1080）
+DesultorySignals.technoplanet.ogg   自带的示例音乐（2:30，48 kHz 立体声）
 ```
 
 ## 相关 / Links

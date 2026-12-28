@@ -50,6 +50,7 @@ local TEXT = {
     titleAsk = "The title on the start screen", titleCleared = "Title cleared", titleSet = "Title: %s",
     chartSet = "Start screen: %s  [%s]",
     noPreview = "The preview couldn't be drawn, see the log", closePreview = "Tap anywhere to close the preview",
+    help = "How to use",
     needMusic = "For its music, save the song as %s.ogg in phigros++/start-screen/",
   },
   chinese = {
@@ -71,6 +72,7 @@ local TEXT = {
     titleAsk = "启动画面上的标题", titleCleared = "标题已清空", titleSet = "标题：%s",
     chartSet = "启动画面：%s  [%s]",
     noPreview = "预览画不出来，看日志", closePreview = "点屏幕任意处关闭预览",
+    help = "使用教程",
     needMusic = "想听这首：把它的音频存成 %s.ogg 放进 phigros++/start-screen/",
   },
 }
@@ -129,19 +131,30 @@ local function picture()
   return first("start", IMAGES)
 end
 
--- the music to play: the one picked in the settings, else one named after the picked chart, else start.<ext> next to
--- this file. the game's songs' audio is in its encrypted assets, so a file named after the chart is how it's used
+-- a song's audio is in the game's encrypted assets, so a file named after the chart is how a chart brings its own
+-- music: phigros++/start-screen/<id>.<ext>, or <id>.<ext> next to this file
+local BUNDLED = "DesultorySignals.technoplanet" -- shipped beside this file, and the screen's own when no chart is picked
+
+local function named(name)
+  for _, extension in ipairs(SOUNDS) do
+    local path = ("%s/%s.%s"):format(FOLDER, name, extension)
+    if size(path) then return path end
+    path = ("%s%s.%s"):format(DIR, name, extension)
+    if size(path) then return path end
+  end
+end
+
+-- the music to play: the one picked in the settings, else the picked chart's own, else start.<ext> beside this file,
+-- else the bundled song
 local function sound(id)
   if size(state.music) then return state.music end
+  local path
   if id and id ~= "" then
-    for _, extension in ipairs(SOUNDS) do
-      local path = ("%s/%s.%s"):format(FOLDER, id, extension)
-      if size(path) then return path end
-      path = ("%s%s.%s"):format(DIR, id, extension) -- or next to this file, beside start.png
-      if size(path) then return path end
-    end
+    path = named(id) or named(id:sub(-2) == ".0" and id:sub(1, -3) or id .. ".0") -- the ids end with ".0", the file may not
+  else
+    path = named(BUNDLED)
   end
-  return first("start", SOUNDS)
+  return path or first("start", SOUNDS)
 end
 
 -- the chart the player picked and the level shown for it: theirs, else the one the song's art is of, else the last it
@@ -194,9 +207,11 @@ local mutes = {}
 
 local function muteGame()
   local sources = UE.Object.FindObjectsOfType(UE.AudioSource)
-  for i = 0, #sources - 1 do
+  -- a unity array keeps its size in Length; a plain one would only have #
+  local count = sources and (sources.Length or #sources) or 0
+  for i = 0, count - 1 do
     local source = sources[i]
-    if il2cpp.alive(source) and source.isPlaying and source.gameObject.name ~= MUSIC and not source.mute then
+    if source and il2cpp.alive(source) and source.isPlaying and source.gameObject.name ~= MUSIC and not source.mute then
       pcall(function()
         source.mute = true
         mutes[#mutes + 1] = source
@@ -589,6 +604,40 @@ button(T.title, function()
   save()
   toast(title == "" and T.titleCleared or T.titleSet:format(title))
 end, TAB)
+
+-- the guide, chinese and english side by side: it is short enough to fit one page, and the rows it names are the
+-- ones of this tab
+local HELP = {
+  { "选谱面：曲绘 + 曲名 / 曲师 / 难度", "Pick a chart: its art, title and level" },
+  { "换图、换乐：Pick the image / Pick the music", "Own picture or music: the two Pick rows" },
+  { "谱面带自己的歌：音频存成 <曲目 id>.ogg", "A chart's song: save it as <song id>.ogg" },
+  { "放进 phigros++/start-screen/ 就自动播", "in phigros++/start-screen/ and it plays" },
+  { "选完谱面弹出的提示里就有曲目 id", "The toast after picking tells the id" },
+  { "Preview 先在这里看，再重启看真的", "Preview here first, then restart for real" },
+  { "排错：Open the log 搜 start-screen:", "Trouble: Open the log, search start-screen:" },
+}
+
+local function showHelp()
+  view.show("help")
+  view.part("help", "help", function(root)
+    view.back(root, view.hide)
+    view.text(root, { view.left, view.top }, 44, "How to use  ·  使用教程")
+    local y = view.top - 96
+    for _, point in ipairs(HELP) do
+      view.text(root, { view.left, y }, 28, point[1])
+      view.text(root, { view.left + 720, y }, 24, point[2], C.dim)
+      y = y - 56
+    end
+    y = y - 16
+    view.text(root, { view.left, y }, 24, "内置音乐：Desultory Signals（technoplanet）", C.dim)
+    view.text(root, { view.left + 720, y }, 22, "Bundled: Desultory Signals (technoplanet)", C.dim)
+    y = y - 44
+    view.text(root, { view.left, y }, 24, "选中这条谱面就自动播放；别的谱面也可以按 id 配乐", C.dim)
+    view.text(root, { view.left + 720, y }, 22, "It plays with that chart; any chart can bring its own", C.dim)
+  end)
+end
+
+button(T.help, showHelp, TAB)
 
 button(T.preview, function()
   local ok = pcall(build, true)

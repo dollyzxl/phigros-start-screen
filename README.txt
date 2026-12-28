@@ -36,6 +36,15 @@ Tapping the screen still starts the game, exactly like the stock title screen.
     Plus a custom title line, fade in and out, a slow push-in, a blinking
     "tap to start" and a hint while the music loads.
 
+  - 内置使用教程：设置里点「How to use / 使用教程」，游戏里直接看中英对照用法。
+    A guide inside the mod: press "How to use / 使用教程" in the settings to read
+    the whole thing in game, Chinese and English side by side.
+
+  - 内置示例音乐：自带 DesultorySignals.technoplanet.ogg（Desultory Signals /
+    technoplanet，2 分 30 秒），什么都不准备也能听到音乐。
+    A sample track ships with it (DesultorySignals.technoplanet.ogg, 2:30), so
+    there is music even if you prepare nothing.
+
   - 中英双语，默认英文：设置里第一行 Language / 语言 选「中文」即切成中文，
     切换后点重载一次生效。
     Bilingual, English by default: the first row of its tab, Language / 语言,
@@ -65,6 +74,8 @@ Put the whole start-screen folder into Phigros++'s mods directory:
           init.lua
           start.png     <- 自带的示例图片，可换成你自己的
                            the sample picture, replace it with your own
+          DesultorySignals.technoplanet.ogg  <- 自带的示例音乐
+                           the sample track that ships with it
 
 或者直接把 phigros-start-screen.zip 解压到 phigros++/ 下（压缩包里已经是
 mods/start-screen/ 的结构）。
@@ -134,6 +145,11 @@ Restart the game afterwards; the mod's rows are in Settings -> Start screen.
   标题文字              没选谱面时，画面上那个大标题写什么。
   Title text            What the big title says when no chart is picked.
 
+  使用教程              在游戏里打开一页中英对照的用法说明（叠在设置之上，点
+                       「关闭 / Close」返回）。
+  How to use            Opens the guide in game, Chinese and English together,
+                       laid over the settings; "关闭 / Close" goes back.
+
   预览                  当场在当前界面预览一次（点屏幕任意处关闭，15 秒自动关）。
   Preview               Preview the screen right here (tap anywhere to close, it
                        closes by itself after 15 seconds).
@@ -198,14 +214,23 @@ does instead is pair a chart with a file named after it:
      phigros++/start-screen/<id>.ogg (recommended, where "Pick the music" puts
      files), or in mods/start-screen/ or installed/<owner>/<name>/.
 
+  文件名带不带结尾的 .0 都认：曲目 id 是 DesultorySignals.technoplanet.0，
+  存成 DesultorySignals.technoplanet.ogg 一样对得上。
+  The trailing .0 is optional: the id DesultorySignals.technoplanet.0 also
+  matches a file named DesultorySignals.technoplanet.ogg.
+
   之后选这条谱面，启动画面就自动播它，换谱面跟着换。
   After that the start screen plays it for that chart, and follows the next pick.
 
-  优先级：设置里挑过的音乐 > 按曲目 id 命名的文件 > start.ogg > 游戏原声。
-  日志里的 start-screen: music <路径> 或 music none 说明这次播的是哪个。
+  优先级：设置里挑过的音乐 > 按曲目 id 命名的文件 > start.ogg > 内置的
+  DesultorySignals.technoplanet.ogg > 游戏原声。也就是说：没选谱面、也没放任何
+  文件时，放的就是内置的 Desultory Signals；选了谱面而这首歌没有对应文件时，
+  也回落到它。日志里的 start-screen: music <路径> 或 music none 说明这次播哪个。
   Order: the music picked in the settings, then the file named after the chart,
-  then start.ogg, then the game's own. The log's "start-screen: music <path>" or
-  "music none" says which one this time.
+  then start.ogg, then the bundled DesultorySignals.technoplanet.ogg, then the
+  game's own. With no chart picked and no file of your own, the bundled track is
+  what plays; a chart with no file of its own falls back to it too. The log's
+  "start-screen: music <path>" or "music none" says which one this time.
 
 
 --------------------------------------------------------------------------------
@@ -277,11 +302,14 @@ That is roughly 21 MB per minute at 44.1 kHz stereo. Therefore:
  八、文件  /  8. Files
 --------------------------------------------------------------------------------
 
-    init.lua        全部逻辑（约 598 行，纯 Lua，无外部依赖，中英双语）
-                    all of the logic (~580 lines, plain Lua, no dependencies,
+    init.lua        全部逻辑（约 647 行，纯 Lua，无外部依赖，中英双语）
+                    all of the logic (~647 lines, plain Lua, no dependencies,
                     english and chinese)
-    start.png       自带的示例启动图
-                    the sample start screen picture
+    start.png       自带的示例启动图（1920×1080）
+                    the sample start screen picture (1920x1080)
+    DesultorySignals.technoplanet.ogg
+                    自带的示例音乐（2:30，48 kHz 立体声）
+                    the sample track (2:30, 48 kHz stereo)
     README.txt      本文件，中英对照  /  this file, Chinese and English
 
 
