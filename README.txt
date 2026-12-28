@@ -95,8 +95,9 @@ Restart the game afterwards; the mod's rows are in Settings -> Start screen.
 
   画面                  自定义图片：用自己的图（默认先用 mod 自带的 start.png）。
                        谱面曲绘：用所选谱面的插画。
-  Picture               Custom image (default): a picture of yours (start.png
-                       ships as the default). Chart art: the picked chart's art.
+  Picture               Chart art (default): the picked chart's illustration.
+                       Custom image: a picture of yours (start.png ships as the
+                       default). Without a chart picked, your picture is used.
 
   音乐                  自定义音乐：播自己的音频。
                        游戏原声：保留游戏标题画面的音乐。
@@ -115,7 +116,8 @@ Restart the game afterwards; the mod's rows are in Settings -> Start screen.
   选择谱面              打开曲目列表（可按曲名 / 曲师搜索），点一首再选难度
                        EZ / HD / IN / AT。
   Pick a chart          Opens the song list (search by title or composer); tap a
-                       song, then pick EZ / HD / IN / AT.
+                       song, then pick EZ / HD / IN / AT. Picking one also turns
+                       Picture to Chart art.
 
   选择图片              从系统文件选择器挑一张图，自动存进
                        phigros++/start-screen/。
@@ -217,11 +219,21 @@ That is roughly 21 MB per minute at 44.1 kHz stereo. Therefore:
  七、兼容性 / 排错  /  7. Compatibility and troubleshooting
 --------------------------------------------------------------------------------
 
-  - 只在 SplashScene3（游戏标题画面）生效。如果哪天游戏改了这个场景名，画面就
-    不出现了——改 init.lua 顶部的 SCENE 常量即可。
-    It acts on SplashScene3 (the game's title screen) only. If the game ever
-    renames that scene, the screen stops showing; change the SCENE constant at
-    the top of init.lua.
+  - 不靠场景名认标题界面：只看它自己的 UI（左下角 Version ... 文本 + Phigros
+    logo），出现就叠上画面。启动场景叫 SplashScene 还是 SplashScene3 都行，游戏
+    改版一般不用动代码；也只在启动场景里找，不会误闯选曲、设置界面。
+    The title screen is found by its own ui (the "Version ..." text and the
+    Phigros logo), not by a scene name, so SplashScene and SplashScene3 both work
+    and a rename needs no change; it only looks inside the opening scenes, never
+    in the song list or the settings.
+
+  - 叠上了但看着没变？看日志：设置里的 Open the log，搜 start-screen:，
+    "scene ..." 是路过的场景，"built on ..." 是叠上的地方，"chart <id> [IN]"
+    或 "chart none" 是这次用的谱面。把这几行发出来就能定位。
+    Overlaid but looks unchanged? Read the log: Open the log in the settings and
+    search for "start-screen:": "scene ..." is a scene met, "built on ..." where
+    it was built, "chart <id> [IN]" or "chart none" which chart it drew. Send
+    those lines and the cause shows.
 
   - 「谱面曲绘」依赖游戏的曲绘资源。刚进标题画面时资源可能还没加载完，会先显示
     深色底，加载完自动出现。
@@ -244,8 +256,9 @@ That is roughly 21 MB per minute at 44.1 kHz stereo. Therefore:
  八、文件  /  8. Files
 --------------------------------------------------------------------------------
 
-    init.lua        全部逻辑（约 460 行，纯 Lua，无外部依赖）
-                    all of the logic (~460 lines, plain Lua, no dependencies)
+    init.lua        全部逻辑（约 580 行，纯 Lua，无外部依赖，中英双语）
+                    all of the logic (~580 lines, plain Lua, no dependencies,
+                    english and chinese)
     start.png       自带的示例启动图
                     the sample start screen picture
     README.txt      本文件，中英对照  /  this file, Chinese and English

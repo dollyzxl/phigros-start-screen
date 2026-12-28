@@ -18,7 +18,8 @@ local UE = CS.UnityEngine
 local ui = phigrospp.ui
 local C = ui.colours
 
-local TAB, SCENE, MUSIC = "Start screen", "SplashScene3", "Start screen music"
+local TAB, MUSIC = "Start screen", "Start screen music"
+local SPLASH = "^SplashScene" -- the scenes the game opens with, whatever number its title has
 local LEVELS = { "EZ", "HD", "IN", "AT" }
 local IMAGES, SOUNDS = { "png", "jpg", "jpeg" }, { "ogg", "opus", "mp3", "wav", "flac", "m4a" }
 local BIG = 24 * 1000 * 1000 -- a sound bigger than this decodes to more memory than a phone has
@@ -79,7 +80,7 @@ local T = TEXT[tongue() == "中文" and "chinese" or "english"]
 local CUSTOM, ART = T.custom, T.art
 
 local enabled = setting(T.enabled, true, TAB)
-local pictureBy = setting(T.picture, CUSTOM, { CUSTOM, ART }, TAB)
+local pictureBy = setting(T.picture, ART, { CUSTOM, ART }, TAB)
 local musicBy = setting(T.music, T.own, { T.own, T.game }, TAB)
 local looped = setting(T.loop, true, TAB)
 local volume = setting(T.volume, 0.7, { 0, 1, step = 0.05 }, TAB)
@@ -131,12 +132,22 @@ local function sound()
   return first("start", SOUNDS)
 end
 
--- the chart the player picked and the level shown for it: theirs, else the one the song's art is of, else the last it has
+-- the chart the player picked and the level shown for it: theirs, else the one the song's art is of, else the last it
+-- has. what was saved when it was picked stands in when the game's song list isn't readable yet, as on the title screen
 local function chart()
-  if not (state.chart.id and state.chart.id ~= "") then return end
-  local s = song(state.chart.id)
-  if not s then return end
-  local level = state.chart.level
+  local c = state.chart
+  if not (c.id and c.id ~= "") then return end
+  local level = c.level or "IN"
+  local s = song(c.id)
+  if s and not c.name then
+    c.name, c.composer, c.illustrator = s.name, s.composer, s.illustrator
+    save()
+  end
+  if not s then
+    if not c.name then return end
+    s = { id = c.id, name = c.name, composer = c.composer, illustrator = c.illustrator,
+      charts = { [level] = { constant = c.constant, charter = c.charter } } }
+  end
   if not (level and s.charts[level]) then
     level = s.cover or "IN"
     for _, one in ipairs(LEVELS) do if s.charts[one] then level = one end end
@@ -233,8 +244,13 @@ local function build(preview)
 
   -- the picture: the player's own, or the picked chart's illustration
   local s, level = chart()
+  print(("start-screen: chart %s"):format(s and (s.id .. " [" .. tostring(level) .. "]") or "none"))
   local placed = false
-  if pictureBy() == CUSTOM or preview or not s then -- no chart picked: the player's picture stands in for one
+  if s and pictureBy() == ART then
+    -- one of the game's own bars, the illustration cut to fill it: drawn past the edges since its bottom leans
+    placed = pcall(ui.cover, canvas, "start-cover", { -400, 1380 }, { width + 800, 1380 }, s.id, level, true)
+  end
+  if not placed then -- no chart picked, or the player asked for their own picture: it stands in for one
     local path = picture()
     if path then
       local ok, sprite = pcall(image, path)
@@ -246,11 +262,11 @@ local function build(preview)
       end
     end
   end
-  if not placed and s then
-    -- one of the game's own bars, the illustration cut to fill it: drawn past the edges since its bottom leans
+  if not placed and s then -- the player's own picture is missing or unreadable: the chart's art still can show
     placed = pcall(ui.cover, canvas, "start-cover", { -400, 1380 }, { width + 800, 1380 }, s.id, level, true)
   end
   if not placed then
+    print("start-screen: no picture, a dark background stands in")
     ui.rect(canvas, "start-dark", { width / 2, 540 }, { width, 1080 }, C.dark, { 0.5, 0.5 })
   end
 
@@ -304,6 +320,38 @@ local function build(preview)
     local watching = every(0.4, muteGame)
     after(4, function() watching() end)
   end
+end
+
+-- the title screen is told by its own ui, not by the name of its scene: the game has had a few of those
+local function titleShown()
+  local ok, found = pcall(function()
+    local texts, version = UE.Object.FindObjectsOfType(UE.UI.Text)
+    for i = 0, #texts - 1 do
+      if il2cpp.alive(texts[i]) and (texts[i].text or ""):find("^Version") then version = true break end
+    end
+    if not version then return false end
+    local images = UE.Object.FindObjectsOfType(UE.UI.Image)
+    for i = 0, #images - 1 do
+      local sprite = images[i].sprite
+      if sprite and sprite.name == "Phigros" then return true end
+    end
+    return false
+  end)
+  return ok and found or false
+end
+
+-- a splash scene's ui takes a moment to come up, and its name differs across the game's versions: look for the ui,
+-- and for a splash scene after a second and a half, then stop looking
+local showingSince
+
+local function probe()
+  if live or not enabled() then return end
+  local here = scene and scene() or nil -- only a scene the game opens with holds the title
+  if here and not here:find(SPLASH) then return end
+  if not (titleShown() or (showingSince and now() - showingSince > 1.5)) then return end
+  local ok, why = pcall(build)
+  if not ok then return print("start-screen: " .. tostring(why)) end
+  print(("start-screen: built on %q"):format(here))
 end
 
 -- frame by frame ---------------------------------------------------------------------------------------------------
@@ -367,14 +415,23 @@ on("update", function()
   end
 end)
 
+local seen = {}
+
 on("scene", function(name)
-  if name == SCENE then
-    local ok, why = pcall(build)
-    if not ok then print("start-screen: " .. tostring(why)) end
-  else
-    dropScreen()
-    if audio and not audio.fading then audio.fading = now() end
-  end
+  if name and not seen[name] then seen[name] = true print("start-screen: scene " .. name) end
+  if live then dropScreen() end
+  if audio and not audio.fading then audio.fading = now() end
+  showingSince = name and name:find(SPLASH) and now() or nil
+  probe()
+end)
+
+-- the first launch: the title's ui comes up a moment after the scene, so look for it for a while
+local probes, looking = 0, nil
+
+looking = every(0.5, function()
+  probes = probes + 1
+  probe()
+  if live or probes >= 240 then looking() end -- a minute and a half is enough to give up
 end)
 
 on("setting", function(label, value)
@@ -418,7 +475,10 @@ local function chooseLevel(s)
   if #choices == 0 then return end
   local level = ui.choose(s.name, choices)
   if not level then return end
-  state.chart = { id = s.id, level = level }
+  local one = s.charts[level] or {}
+  state.chart = { id = s.id, level = level, name = s.name, composer = s.composer, illustrator = s.illustrator,
+    constant = one.constant, charter = one.charter }
+  pictureBy(ART) -- a chart picked is a chart's art wanted; "Custom image" stays one row away
   save()
   view.hide()
   toast(T.chartSet:format(s.name, level))

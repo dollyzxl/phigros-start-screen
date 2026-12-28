@@ -47,12 +47,12 @@ phigros++/
 |---|---|
 | `Language / 语言` | `English`（默认）/ `中文` |
 | `Custom start screen` 自定义启动画面 | 总开关，关掉就和原版一样 |
-| `Picture` 画面 | `Custom image` 自定义图片：用自己的图（默认先用 mod 自带的 `start.png`）；`Chart art` 谱面曲绘：用所选谱面的插画 |
+| `Picture` 画面 | `Chart art` 谱面曲绘（默认）：用所选谱面的插画；`Custom image` 自定义图片：用自己的图（默认先用 mod 自带的 `start.png`）。没选谱面时一律用自己的图 |
 | `Music` 音乐 | `Custom music` 自定义音乐：播自己的音频；`Game's own music` 游戏原声：保留游戏标题画面的音乐 |
 | `Loop the music` 循环播放音乐 | 音乐循环播放 |
 | `Volume` 音乐音量 | 0 – 1 |
 | `Show the chart info` 显示曲目信息 | 选了谱面时，是否在画面上显示曲名、曲师、难度、谱师 |
-| `Pick a chart` 选择谱面 | 打开曲目列表（可按曲名 / 曲师搜索），点一首再选难度 EZ / HD / IN / AT |
+| `Pick a chart` 选择谱面 | 打开曲目列表（可按曲名 / 曲师搜索），点一首再选难度 EZ / HD / IN / AT；选完会自动把「画面」切到谱面曲绘 |
 | `Pick the image` 选择图片 | 从系统文件选择器挑一张图，自动存进 `phigros++/start-screen/` |
 | `Pick the music` 选择音乐 | 挑一段音频，同上 |
 | `Title text` 标题文字 | 没选谱面时，画面上那个大标题写什么 |
@@ -95,16 +95,26 @@ mods/start-screen/
 
 ## 兼容性 / 排错
 
-- 只在 `SplashScene3`（游戏标题画面）生效。如果哪天游戏改了这个场景名，画面就不出现了——改 `init.lua` 顶部的 `SCENE` 常量即可。
+- 不靠场景名认标题界面：只看标题界面自己的 UI（左下角的 `Version …` 文本 + `Phigros` logo），它一出现就叠上画面。所以游戏的启动场景叫 `SplashScene` 还是 `SplashScene3` 都能用，游戏改版一般也不用动代码；也只在启动场景里找，不会误闯选曲、设置界面。
 - 「谱面曲绘」依赖游戏的曲绘资源，刚进标题画面时资源可能还没加载完，会先显示深色底，加载完自动出现。
 - 画面、字体取自当前场景；出现异常会打印到 Phigros++ 的日志（设置里「Open the log」），不会中断游戏。
 - 预览和实际启动用的是同一段代码，先在设置里按「预览」确认效果，再重启看最终效果。
 - 设置行的文字在 mod 加载时写一次：切了语言之后点重载，行名和提示才会跟着换。
 
+### 叠上了但看着没变？先看日志
+
+Phigros++ 设置里的「Open the log」，搜 `start-screen:`：
+
+- `start-screen: scene SplashScene3` —— 游戏路过了这个启动场景（`SplashScene` / `SplashScene3` 都算）；
+- `start-screen: built on "..."` —— mod 在这个场景里叠上了画面；
+- `start-screen: chart <歌曲 id> [IN]` 或 `start-screen: chart none` —— 这次用哪条谱面；`none` 表示没读到，去「选择谱面」重选一次。
+
+有 `built on` 但画面还是原版，多半是我们的画布被游戏更晚绘制的 UI 盖住了，或者谱面曲绘还没加载出来（日志里会有 `no picture`），把这几行发我就能定位。
+
 ## 文件
 
 ```
-init.lua        全部逻辑（约 520 行，纯 Lua，无外部依赖，中英双语）
+init.lua        全部逻辑（约 580 行，纯 Lua，无外部依赖，中英双语）
 start.png       自带的示例启动图
 ```
 
