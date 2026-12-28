@@ -50,6 +50,7 @@ local TEXT = {
     titleAsk = "The title on the start screen", titleCleared = "Title cleared", titleSet = "Title: %s",
     chartSet = "Start screen: %s  [%s]",
     noPreview = "The preview couldn't be drawn, see the log", closePreview = "Tap anywhere to close the preview",
+    needMusic = "For its music, save the song as %s.ogg in phigros++/start-screen/",
   },
   chinese = {
     enabled = "自定义启动画面", picture = "画面", custom = "自定义图片", art = "谱面曲绘",
@@ -70,6 +71,7 @@ local TEXT = {
     titleAsk = "启动画面上的标题", titleCleared = "标题已清空", titleSet = "标题：%s",
     chartSet = "启动画面：%s  [%s]",
     noPreview = "预览画不出来，看日志", closePreview = "点屏幕任意处关闭预览",
+    needMusic = "想听这首：把它的音频存成 %s.ogg 放进 phigros++/start-screen/",
   },
 }
 
@@ -127,8 +129,18 @@ local function picture()
   return first("start", IMAGES)
 end
 
-local function sound()
+-- the music to play: the one picked in the settings, else one named after the picked chart, else start.<ext> next to
+-- this file. the game's songs' audio is in its encrypted assets, so a file named after the chart is how it's used
+local function sound(id)
   if size(state.music) then return state.music end
+  if id and id ~= "" then
+    for _, extension in ipairs(SOUNDS) do
+      local path = ("%s/%s.%s"):format(FOLDER, id, extension)
+      if size(path) then return path end
+      path = ("%s%s.%s"):format(DIR, id, extension) -- or next to this file, beside start.png
+      if size(path) then return path end
+    end
+  end
   return first("start", SOUNDS)
 end
 
@@ -313,7 +325,8 @@ local function build(preview)
       dropScreen)
   end
 
-  local path = sound()
+  local path = sound(s and s.id)
+  print("start-screen: music " .. (path or "none"))
   if path and (preview or musicBy() == T.own) then
     muteGame()
     play(path)
@@ -483,6 +496,10 @@ local function chooseLevel(s)
   save()
   view.hide()
   toast(T.chartSet:format(s.name, level))
+  if musicBy() == T.own and not sound(s.id) then
+    local id = s.id
+    after(1.5, function() toast(T.needMusic:format(id)) end)
+  end
 end
 
 local function songsOf(text)

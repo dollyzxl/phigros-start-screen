@@ -103,7 +103,9 @@ Restart the game afterwards; the mod's rows are in Settings -> Start screen.
 
   音乐                  自定义音乐：播自己的音频。
                        游戏原声：保留游戏标题画面的音乐。
-  Music                 Your own music, or the game's own title screen music.
+  Music                 Custom music: your own file, or one named after the
+                        picked chart (see section 5). Game's own music: keep the
+                        title screen's music.
 
   循环播放音乐          音乐循环播放。
   Loop the music        Play the track on repeat.
@@ -169,24 +171,41 @@ pick again.
 
 
 --------------------------------------------------------------------------------
- 五、关于「用谱面的音乐」  /  5. About "the chart's music"
+ 五、用谱面的音乐：按曲目 id 命名文件  /  5. The chart's music: name a file after it
 --------------------------------------------------------------------------------
 
 内置曲的音频在游戏的加密资源包里，Phigros++ 的 mod 读不到（它只给 mod 曲绘和
-谱面数据），所以：
+谱面数据，官方也没有暴露音频接口），所以 mod 不能自己去解那首歌。能做的是
+「按谱面自动配乐」：
 
 The built-in songs' audio lives in the game's encrypted asset bundles, and a
 Phigros++ mod cannot read it (a mod is given the illustrations and the chart data
-only). So:
+only, and no audio api exists). So the mod cannot decode that song itself. What it
+does instead is pair a chart with a file named after it:
 
-  - 谱面模式 = 曲绘 + 曲目信息，音乐仍然是你的自定义音频或游戏原声。
-    Chart mode = the illustration plus the song's details; the music stays your
-    own file, or the game's own.
+  1. 选一条谱面（Pick a chart）。
+     Pick a chart.
 
-  - 想听某首歌，自己准备一个音频文件（「选择音乐」，或放 start.ogg），和选中的
-    谱面搭配即可。
-    To hear a particular song, bring an audio file of your own ("Pick music", or
-    start.ogg) and pair it with the chart you picked.
+  2. 选完会弹一句提示，里面有这首歌的曲目 id，形如 Glaciaxion.SunsetRay.0；日志里
+     也会打印 start-screen: chart <id> [IN]。
+     The toast right after it names the song's id, like Glaciaxion.SunsetRay.0;
+     the log prints start-screen: chart <id> [IN] too.
+
+  3. 把这首歌的音频存成 <id>.ogg（或 .mp3 / .opus / .wav / .flac / .m4a），放进
+     phigros++/start-screen/<id>.ogg（推荐，和「选择音乐」存的地方一样），或
+     mods/start-screen/<id>.ogg、installed/<owner>/<name>/<id>.ogg。
+     Save the song's audio as <id>.ogg (or .mp3 / .opus / .wav / .flac / .m4a) in
+     phigros++/start-screen/<id>.ogg (recommended, where "Pick the music" puts
+     files), or in mods/start-screen/ or installed/<owner>/<name>/.
+
+  之后选这条谱面，启动画面就自动播它，换谱面跟着换。
+  After that the start screen plays it for that chart, and follows the next pick.
+
+  优先级：设置里挑过的音乐 > 按曲目 id 命名的文件 > start.ogg > 游戏原声。
+  日志里的 start-screen: music <路径> 或 music none 说明这次播的是哪个。
+  Order: the music picked in the settings, then the file named after the chart,
+  then start.ogg, then the game's own. The log's "start-screen: music <path>" or
+  "music none" says which one this time.
 
 
 --------------------------------------------------------------------------------
@@ -258,7 +277,7 @@ That is roughly 21 MB per minute at 44.1 kHz stereo. Therefore:
  八、文件  /  8. Files
 --------------------------------------------------------------------------------
 
-    init.lua        全部逻辑（约 580 行，纯 Lua，无外部依赖，中英双语）
+    init.lua        全部逻辑（约 598 行，纯 Lua，无外部依赖，中英双语）
                     all of the logic (~580 lines, plain Lua, no dependencies,
                     english and chinese)
     start.png       自带的示例启动图

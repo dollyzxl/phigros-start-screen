@@ -48,7 +48,7 @@ phigros++/
 | `Language / 语言` | `English`（默认）/ `中文` |
 | `Custom start screen` 自定义启动画面 | 总开关，关掉就和原版一样 |
 | `Picture` 画面 | `Chart art` 谱面曲绘（默认）：用所选谱面的插画；`Custom image` 自定义图片：用自己的图。没选谱面时一律用自己的图；选过谱面又没自己挑过图时，即使这里还是 `Custom image` 也显示曲绘（想固定用自己的图，去「选择图片」挑一张） |
-| `Music` 音乐 | `Custom music` 自定义音乐：播自己的音频；`Game's own music` 游戏原声：保留游戏标题画面的音乐 |
+| `Music` 音乐 | `Custom music` 自定义音乐：播你选的音频，没选时自动找按谱面命名的文件（见下）；`Game's own music` 游戏原声：保留游戏标题画面的音乐 |
 | `Loop the music` 循环播放音乐 | 音乐循环播放 |
 | `Volume` 音乐音量 | 0 – 1 |
 | `Show the chart info` 显示曲目信息 | 选了谱面时，是否在画面上显示曲名、曲师、难度、谱师 |
@@ -72,12 +72,22 @@ mods/start-screen/
 
 设置里挑过的文件优先于这里的同名文件（想回到文件夹里的文件，删掉 `start-screen.json` 里对应的 `image` / `music` 即可，或者重新挑一次）。
 
-## 关于「用谱面的音乐」
+## 用谱面的音乐：把文件按曲目 id 命名
 
-内置曲的音频在游戏的加密资源包里，Phigros++ 的 mod 读不到（它只给 mod 曲绘和谱面数据），所以：
+内置曲的音频在游戏的加密资源包里，Phigros++ 的 mod 读不到（它只给 mod 曲绘和谱面数据，官方也没有暴露音频的接口），所以 mod 没法自己去解那首歌。能做的是**按谱面自动配乐**：
 
-- **谱面模式 = 曲绘 + 曲目信息**，音乐仍然是你的自定义音频或游戏原声；
-- 想听某首歌，自己准备一个音频文件（`选择音乐`，或放 `start.ogg`），和选中的谱面搭配即可。
+1. 选一条谱面（`Pick a chart`）；
+2. 选完会弹一句提示，里面有这首歌的 **曲目 id**，形如 `Glaciaxion.SunsetRay.0`；日志里也会打印 `start-screen: chart <id> [IN]`；
+3. 把这首歌的音频存成 `<id>.ogg`（或 `.mp3` / `.opus` / `.wav` / `.flac` / `.m4a`），放进下面任一个位置：
+
+```
+phigros++/start-screen/<id>.ogg        ← 推荐，「选择音乐」存文件的地方
+phigros++/installed/<owner>/<name>/<id>.ogg   或   mods/start-screen/<id>.ogg
+```
+
+之后每次选这条谱面，启动画面就自动播这首歌的音乐，不用再在设置里挑。换谱面就跟着换。
+
+优先级：设置里挑过的音乐（`选择音乐`）> 按曲目 id 命名的文件 > `start.ogg` > 游戏原声（什么都不放时保持游戏标题音乐）。日志里 `start-screen: music <路径>` 或 `music none` 会告诉你这次到底播哪个。
 
 ## 音频格式与内存
 
@@ -114,7 +124,7 @@ Phigros++ 设置里的「Open the log」，搜 `start-screen:`：
 ## 文件
 
 ```
-init.lua        全部逻辑（约 580 行，纯 Lua，无外部依赖，中英双语）
+init.lua        全部逻辑（约 598 行，纯 Lua，无外部依赖，中英双语）
 start.png       自带的示例启动图
 ```
 
