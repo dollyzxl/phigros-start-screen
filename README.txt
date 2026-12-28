@@ -45,6 +45,12 @@ Tapping the screen still starts the game, exactly like the stock title screen.
     A sample track ships with it (DesultorySignals.technoplanet.ogg, 2:30), so
     there is music even if you prepare nothing.
 
+  - 土星 OS 开机动画：进标题前先过 2.6 秒——土星浮起、SATURN OS 淡入、进度条
+    走满、状态行一行行换，再融进启动画面；点一下跳过，设置里可关。
+    A Saturn OS boot animation: 2.6 seconds before the title — the planet rises,
+    SATURN OS fades in, a bar fills and the status lines change, then it melts
+    into the start screen. A tap skips it; it can be switched off.
+
   - 中英双语，默认英文：设置里第一行 Language / 语言 选「中文」即切成中文，
     切换后点重载一次生效。
     Bilingual, English by default: the first row of its tab, Language / 语言,
@@ -74,6 +80,8 @@ Put the whole start-screen folder into Phigros++'s mods directory:
           init.lua
           start.png     <- 自带的示例图片，可换成你自己的
                            the sample picture, replace it with your own
+          saturn.png    <- 开机动画用的土星
+                           the saturn of the boot animation
           DesultorySignals.technoplanet.ogg  <- 自带的示例音乐
                            the sample track that ships with it
 
@@ -103,6 +111,9 @@ Restart the game afterwards; the mod's rows are in Settings -> Start screen.
 
  自定义启动画面        总开关，关掉就和原版一样。
   Custom start screen   Master switch; off means the stock title screen.
+
+  开机动画              Saturn OS（默认）或 Off；Off 就跳过土星动画直接进画面。
+  Boot animation        Saturn OS (default) or Off: Off goes straight to the screen.
 
   画面                  自定义图片：用自己的图（默认先用 mod 自带的 start.png）。
                        谱面曲绘：用所选谱面的插画。
@@ -234,7 +245,30 @@ does instead is pair a chart with a file named after it:
 
 
 --------------------------------------------------------------------------------
- 六、音频格式与内存  /  6. Audio formats and memory
+ 六、流畅度（1.1.0 起）  /  6. Smoothness (from 1.1.0)
+--------------------------------------------------------------------------------
+
+  - 启动画面分三帧搭：先背景图，再文字，最后音乐；一次搭完会在标题出现的那帧卡
+    一下，拆开之后每帧只做一小步。
+    The screen is built in three frames: picture, then words, then music. One
+    frame of work instead of a long pause.
+
+  - 动画只写变换和画布组：推近用 localScale、进度条用 scale.x，这类写入不重建
+    画布；文字和颜色「变了才写」，闪烁与推近按 12 次/秒走，不进 60 帧循环。
+    Animation only writes transforms and the canvas group: the creep is a
+    localScale, the bar is a scale.x, and neither rebuilds the canvas. Text and
+    colour are written when they change; the blink and the creep step twelve
+    times a second instead of sixty.
+
+  - 场景字体只扫一次并缓存；开机动画里进度走满、土星浮起、文字亮到位之后就不再
+    写它们，静止的界面每帧零开销。
+    The scene's font is scanned once and kept. Once the boot's bar is full, the
+    planet is up and the words are lit, nothing is written any more: a settled
+    screen costs nothing a frame.
+
+
+--------------------------------------------------------------------------------
+ 七、音频格式与内存  /  7. Audio formats and memory
 --------------------------------------------------------------------------------
 
 音乐是用 phigrospp.decode 整段解码成 AudioClip 的，占用内存约为：
@@ -262,7 +296,7 @@ That is roughly 21 MB per minute at 44.1 kHz stereo. Therefore:
 
 
 --------------------------------------------------------------------------------
- 七、兼容性 / 排错  /  7. Compatibility and troubleshooting
+ 八、兼容性 / 排错  /  8. Compatibility and troubleshooting
 --------------------------------------------------------------------------------
 
   - 不靠场景名认标题界面：只看它自己的 UI（左下角 Version ... 文本 + Phigros
@@ -299,14 +333,16 @@ That is roughly 21 MB per minute at 44.1 kHz stereo. Therefore:
 
 
 --------------------------------------------------------------------------------
- 八、文件  /  8. Files
+ 九、文件  /  9. Files
 --------------------------------------------------------------------------------
 
-    init.lua        全部逻辑（约 647 行，纯 Lua，无外部依赖，中英双语）
-                    all of the logic (~647 lines, plain Lua, no dependencies,
+    init.lua        全部逻辑（约 799 行，纯 Lua，无外部依赖，中英双语）
+                    all of the logic (~799 lines, plain Lua, no dependencies,
                     english and chinese)
     start.png       自带的示例启动图（1920×1080）
                     the sample start screen picture (1920x1080)
+    saturn.png      开机动画用的土星（1200×872，透明底）
+                    the saturn of the boot animation (1200x872, transparent)
     DesultorySignals.technoplanet.ogg
                     自带的示例音乐（2:30，48 kHz 立体声）
                     the sample track (2:30, 48 kHz stereo)
@@ -314,7 +350,7 @@ That is roughly 21 MB per minute at 44.1 kHz stereo. Therefore:
 
 
 --------------------------------------------------------------------------------
- 九、相关  /  9. Links
+ 十、相关  /  10. Links
 --------------------------------------------------------------------------------
 
   - Phigros++ 本体 / the app itself

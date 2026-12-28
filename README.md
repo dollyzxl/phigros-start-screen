@@ -6,8 +6,9 @@
 - **自定义图片**：换成你自己的 PNG / JPG（也可以直接在设置里从相册挑）；
 - **自定义音乐**：换成你自己的 OGG / MP3 / WAV 等音频，音量、循环都能调；
 - 还有标题文字、渐入淡出、缓慢推近、闪烁的「点击屏幕开始」、音乐载入提示；
-- **内置使用教程**：设置里点「How to use / 使用教程」，直接在游戏里看中英对照的完整用法；
-- **内置示例音乐**：自带 `DesultorySignals.technoplanet.ogg`（Desultory Signals / technoplanet，2 分 30 秒），什么都不准备也能直接听到音乐。
+- **内置使用教程**：点「How to use / 使用教程」，直接在游戏里看中英对照的完整用法；
+- **内置示例音乐**：自带 `DesultorySignals.technoplanet.ogg`（Desultory Signals / technoplanet，2 分 30 秒），什么都不准备也能听到音乐；
+- **土星 OS 开机动画**：进标题前先过一段 2.6 秒的开机动画——土星从暗处浮起、`SATURN OS` 淡入、进度条走满、状态行一行行换，然后融进启动画面；点一下就跳过，设置里可以关掉。
 
 它只在标题场景 `SplashScene3` 上叠一层画面和一轨音乐：**不改判定、不改谱面、不影响成绩与回放**，点一下屏幕照样进游戏，和原版一模一样。
 
@@ -30,6 +31,7 @@ phigros++/
     start-screen/
       init.lua
       start.png                                ← 自带的示例图片，可换成你自己的
+      saturn.png                               ← 开机动画用的土星
       DesultorySignals.technoplanet.ogg        ← 自带的示例音乐
 ```
 
@@ -50,6 +52,7 @@ phigros++/
 |---|---|
 | `Language / 语言` | `English`（默认）/ `中文` |
 | `Custom start screen` 自定义启动画面 | 总开关，关掉就和原版一样 |
+| `Boot animation` 开机动画 | `Saturn OS`（默认）：标题前先过一段土星开机动画；`Off` 关闭，直接进画面 |
 | `Picture` 画面 | `Chart art` 谱面曲绘（默认）：用所选谱面的插画；`Custom image` 自定义图片：用自己的图。没选谱面时一律用自己的图；选过谱面又没自己挑过图时，即使这里还是 `Custom image` 也显示曲绘（想固定用自己的图，去「选择图片」挑一张） |
 | `Music` 音乐 | `Custom music` 自定义音乐：播你选的音频，没选时自动找按谱面命名的文件（见下）；`Game's own music` 游戏原声：保留游戏标题画面的音乐 |
 | `Loop the music` 循环播放音乐 | 音乐循环播放 |
@@ -96,6 +99,13 @@ phigros++/installed/<owner>/<name>/<id>.ogg   或   mods/start-screen/<id>.ogg
 优先级：设置里挑过的音乐（`选择音乐`）> 按曲目 id 命名的文件 > `start.ogg` > 内置的 `DesultorySignals.technoplanet.ogg` > 游戏原声。
 也就是说：**没选谱面、也没放任何文件时，启动画面放的就是内置的那首 Desultory Signals**；选了谱面而这首歌没有对应文件时，也回落到它。日志里 `start-screen: music <路径>` 或 `music none` 会告诉你这次到底播哪个。
 
+## 流畅度（1.1.0 起）
+
+- 启动画面**分三帧搭**：先背景图，再文字，最后音乐。一次性搭完会在标题出现的那一帧卡一下，拆开以后每帧只做一小步。
+- 动画只写**变换和画布组**：推近用 `localScale`、进度条用 `scale.x`，这类写入不重建画布；文字、颜色的写入改成「变了才写」，闪烁与推近按 12 次/秒走，不进 60 帧循环。
+- 场景字体只扫一次并缓存，之后不再 `FindObjectsOfType`。
+- 启动动画里进度条走满、土星浮起、文字亮到位之后就不再写它们，静止的界面每帧零开销。
+
 ## 音频格式与内存
 
 音乐是用 `phigrospp.decode` 整段解码成 AudioClip 的，占用内存约为：
@@ -131,8 +141,9 @@ Phigros++ 设置里的「Open the log」，搜 `start-screen:`：
 ## 文件
 
 ```
-init.lua                            全部逻辑（约 647 行，纯 Lua，无外部依赖，中英双语）
+init.lua                            全部逻辑（约 799 行，纯 Lua，无外部依赖，中英双语）
 start.png                          自带的示例启动图（1920×1080）
+saturn.png                         开机动画用的土星（1200×872，透明底）
 DesultorySignals.technoplanet.ogg   自带的示例音乐（2:30，48 kHz 立体声）
 ```
 

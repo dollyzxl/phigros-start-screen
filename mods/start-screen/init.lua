@@ -52,6 +52,8 @@ local TEXT = {
     noPreview = "The preview couldn't be drawn, see the log", closePreview = "Tap anywhere to close the preview",
     help = "How to use",
     needMusic = "For its music, save the song as %s.ogg in phigros++/start-screen/",
+    boot = "Boot animation", saturn = "Saturn OS", off = "Off", skip = "Tap to skip",
+    bootLines = { "Initialising…", "Indexing the charts…", "Ready" },
   },
   chinese = {
     enabled = "自定义启动画面", picture = "画面", custom = "自定义图片", art = "谱面曲绘",
@@ -74,6 +76,8 @@ local TEXT = {
     noPreview = "预览画不出来，看日志", closePreview = "点屏幕任意处关闭预览",
     help = "使用教程",
     needMusic = "想听这首：把它的音频存成 %s.ogg 放进 phigros++/start-screen/",
+    boot = "开机动画", saturn = "土星 OS", off = "关闭", skip = "点击跳过",
+    bootLines = { "初始化…", "载入谱面库…", "就绪" },
   },
 }
 
@@ -84,6 +88,7 @@ local T = TEXT[tongue() == "中文" and "chinese" or "english"]
 local CUSTOM, ART = T.custom, T.art
 
 local enabled = setting(T.enabled, true, TAB)
+local bootBy = setting(T.boot, T.saturn, { T.saturn, T.off }, TAB)
 local pictureBy = setting(T.picture, ART, { CUSTOM, ART }, TAB)
 local musicBy = setting(T.music, T.own, { T.own, T.game }, TAB)
 local looped = setting(T.loop, true, TAB)
@@ -227,7 +232,7 @@ end
 
 -- the screen -------------------------------------------------------------------------------------------------------
 
-local live -- { canvas =, group =, start =, picture =, hint =, loading = }
+local live -- { canvas =, width =, group =, s =, level =, start =, ready =, beat =, picture =, hint =, loading =, pending = }
 
 local function dropScreen()
   if live and il2cpp.alive(live.canvas) then UE.Object.Destroy(live.canvas.gameObject) end
@@ -235,14 +240,20 @@ local function dropScreen()
   unmuteGame()
 end
 
+-- the scene's font, looked up once: scanning every text object again costs more than it gives
+local knownFont
+
 local function sceneFont()
-  local ok, font = pcall(function()
+  if knownFont and il2cpp.alive(knownFont) then return knownFont end
+  local ok, found = pcall(function()
     local texts = UE.Object.FindObjectsOfType(UE.UI.Text)
-    for i = 0, #texts - 1 do
-      if il2cpp.alive(texts[i]) and texts[i].font then return texts[i].font end
+    local count = texts and (texts.Length or #texts) or 0
+    for i = 0, count - 1 do
+      local label = texts[i]
+      if label and il2cpp.alive(label) and label.font then return label.font end
     end
   end)
-  if ok and font then return font end
+  if ok and found then knownFont = found return knownFont end
   local looked, menu = pcall(ui.menuFont)
   if looked then return menu end
 end
@@ -258,18 +269,8 @@ local function cover(canvas, width, sprite)
   return image
 end
 
-local function build(preview)
-  dropScreen()
-  if not preview and not enabled() then return end
-
-  local canvas, width = ui.screen("Start screen", 90)
-  live = { canvas = canvas, start = now() }
-  live.group = canvas.gameObject:AddComponent(UE.CanvasGroup)
-  live.group.alpha = preview and 1 or 0
-
-  -- the picture: the player's own, or the picked chart's illustration
-  local s, level = chart()
-  print(("start-screen: chart %s"):format(s and (s.id .. " [" .. tostring(level) .. "]") or "none"))
+-- the picture, own or the chart's, and the shades that keep the words readable; step one of the build
+local function backdrop(canvas, width, s, level)
   local placed = false
   -- a chart picked with no picture of the player's own stands for itself, whatever "Picture" was saved as
   if s and (pictureBy() == ART or not state.image) then
@@ -300,44 +301,43 @@ local function build(preview)
   ui.rect(canvas, "start-dim", { width / 2, 540 }, { width, 1080 }, { 0, 0, 0, 0.18 }, { 0.5, 0.5 })
   ui.rect(canvas, "start-shade", { 0, 0 }, { width, 460 }, { 0, 0, 0, 0.55 }, { 0, 0 })
   ui.rect(canvas, "start-shade-2", { 0, 460 }, { width, 200 }, { 0, 0, 0, 0.22 }, { 0, 0 })
+end
 
+-- the title, the chart's credits, the tap prompt; step two
+local function words(canvas, width, s, level)
   local font = sceneFont()
-  if font then
-    local function text(pos, size, value, colour, alignment, pivot, bold)
-      local label = ui.text(canvas, "start-text", font, pos, { 0, 0 }, size, alignment or 3, pivot)
-      label.text, label.color, label.raycastTarget = value, colour or C.white, false
-      label.horizontalOverflow, label.verticalOverflow = 1, 1
-      if bold then label.fontStyle = 1 end
-      return label
-    end
-
-    text({ 60, 1022 }, 26, "PHIGROS++", { 1, 1, 1, 0.6 })
-
-    if s and chrome() then
-      text({ 60, 252 }, 64, s.name, C.white, 3, nil, true)
-      local by = s.composer or ""
-      if s.illustrator and s.illustrator ~= "" then by = by .. "  ·  " .. s.illustrator end
-      text({ 60, 198 }, 30, by, C.dim)
-      local one = s.charts[level] or {}
-      local plate = ui.rect(canvas, "start-plate", { 60, 134 }, { 200, 56 }, C[level] or C.SP)
-      plate.raycastTarget = false
-      text({ 160, 134 }, 32, ("%s  %.1f"):format(level or "", one.constant or 0), C.white, 4, { 0.5, 0.5 })
-      if one.charter and one.charter ~= "" then text({ 60, 86 }, 24, T.charter .. one.charter, C.dim) end
-    else
-      text({ 60, 252 }, 64, state.title ~= "" and state.title or "Phigros++", C.white, 3, nil, true)
-      text({ 60, 198 }, 30, T.tagline, C.dim)
-    end
-
-    live.hint = text({ width - 60, 150 }, 30, T.tap, C.white, 5, { 1, 0.5 })
-    live.loading = text({ width - 60, 106 }, 24, "", C.dim, 5, { 1, 0.5 })
+  if not font then return end
+  local function text(pos, size, value, colour, alignment, pivot, bold)
+    local label = ui.text(canvas, "start-text", font, pos, { 0, 0 }, size, alignment or 3, pivot)
+    label.text, label.color, label.raycastTarget = value, colour or C.white, false
+    label.horizontalOverflow, label.verticalOverflow = 1, 1
+    if bold then label.fontStyle = 1 end
+    return label
   end
 
-  -- a preview closes on a tap: the game's title screen goes on to the game as it always does
-  if preview then
-    ui.tappable(ui.rect(canvas, "start-close", { width / 2, 540 }, { width, 1080 }, { 0, 0, 0, 0 }, { 0.5, 0.5 }),
-      dropScreen)
+  text({ 60, 1022 }, 26, "PHIGROS++", { 1, 1, 1, 0.6 })
+
+  if s and chrome() then
+    text({ 60, 252 }, 64, s.name, C.white, 3, nil, true)
+    local by = s.composer or ""
+    if s.illustrator and s.illustrator ~= "" then by = by .. "  ·  " .. s.illustrator end
+    text({ 60, 198 }, 30, by, C.dim)
+    local one = s.charts[level] or {}
+    local plate = ui.rect(canvas, "start-plate", { 60, 134 }, { 200, 56 }, C[level] or C.SP)
+    plate.raycastTarget = false
+    text({ 160, 134 }, 32, ("%s  %.1f"):format(level or "", one.constant or 0), C.white, 4, { 0.5, 0.5 })
+    if one.charter and one.charter ~= "" then text({ 60, 86 }, 24, T.charter .. one.charter, C.dim) end
+  else
+    text({ 60, 252 }, 64, state.title ~= "" and state.title or "Phigros++", C.white, 3, nil, true)
+    text({ 60, 198 }, 30, T.tagline, C.dim)
   end
 
+  live.hint = text({ width - 60, 150 }, 30, T.tap, C.white, 5, { 1, 0.5 })
+  live.loading = text({ width - 60, 106 }, 24, "", C.dim, 5, { 1, 0.5 })
+end
+
+-- the music, muted onto the title screen; step three, once the screen is already standing
+local function music(preview, s)
   local path = sound(s and s.id)
   print("start-screen: music " .. (path or "none"))
   if path and (preview or musicBy() == T.own) then
@@ -348,6 +348,102 @@ local function build(preview)
     after(4, function() watching() end)
   end
 end
+
+-- the screen is built in three steps, one a frame: the picture, then the words, then the music. no single frame
+-- carries the whole of it, so the screen comes up without the hitch a one-frame build leaves behind
+local function build(preview)
+  dropScreen()
+  if not preview and not enabled() then return end
+
+  local canvas, width = ui.screen("Start screen", 90)
+  live = { canvas = canvas, width = width, start = now(), pending = {} }
+
+  local group = canvas.gameObject:AddComponent(UE.CanvasGroup)
+  group.alpha = preview and 1 or 0
+  live.group = group
+
+  local s, level = chart()
+  print(("start-screen: chart %s"):format(s and (s.id .. " [" .. tostring(level) .. "]") or "none"))
+  live.s, live.level = s, level
+
+  -- a preview closes on a tap: the game's title screen goes on to the game as it always does
+  if preview then
+    ui.tappable(ui.rect(canvas, "start-close", { width / 2, 540 }, { width, 1080 }, { 0, 0, 0, 0 }, { 0.5, 0.5 }),
+      dropScreen)
+  end
+
+  live.pending[1] = function() backdrop(canvas, width, s, level) end
+  live.pending[2] = function() words(canvas, width, s, level) end
+  live.pending[3] = function() music(preview, s) end
+end
+
+-- the boot animation ------------------------------------------------------------------------------------------------
+
+-- a saturn over black, a wordmark, a bar filling and three lines of status, as if an os were coming up. it covers the
+-- game's own title for a moment, and a tap goes straight on
+local boot
+local BOOT, BOOT_FADE = 2.2, 0.4
+
+local function dropBoot()
+  if boot and il2cpp.alive(boot.canvas) then UE.Object.Destroy(boot.canvas.gameObject) end
+  boot = nil
+end
+
+local function booting()
+  return enabled() and bootBy() ~= T.off
+end
+
+-- the boot's saturn, read once: the png is decoded while the game is still loading, not on the way into the title
+local saturn
+
+local function bootArt()
+  if saturn and il2cpp.alive(saturn) then return saturn end
+  local ok, sprite = pcall(image, DIR .. "saturn.png")
+  if ok and sprite then saturn = sprite end
+  return saturn
+end
+
+local function beginBoot()
+  if boot or not booting() then return end
+  local sprite = bootArt()
+  if not sprite then return print("start-screen: no boot art, no boot animation") end
+  local canvas, width = ui.screen("Start screen boot", 89)
+
+  local group = canvas.gameObject:AddComponent(UE.CanvasGroup)
+  boot = { canvas = canvas, start = now(), group = group, beat = 0 }
+
+  ui.rect(canvas, "boot-black", { width / 2, 540 }, { width, 1080 }, C.dark, { 0.5, 0.5 })
+
+  local scaled, sw, sh = pcall(function() return sprite.rect.width, sprite.rect.height end)
+  local aspect = scaled and sw > 0 and sh / sw or 0.727
+  local planet = ui.rect(canvas, "boot-planet", { width / 2, 612 }, { 760, 760 * aspect }, { 1, 1, 1, 0 }, { 0.5, 0.5 })
+  planet.sprite, planet.raycastTarget = sprite, false
+  boot.planet = planet
+
+  local font = ui.menuFont()
+  local function label(pos, size, value, alignment)
+    local one = ui.text(canvas, "boot-text", font, pos, { 0, 0 }, size, alignment or 4, { 0.5, 0.5 })
+    one.text, one.color, one.raycastTarget = value, { 1, 1, 1, 0 }, false
+    return one
+  end
+
+  boot.word = label({ width / 2, 262 }, 42, "S A T U R N   O S")
+  boot.line = label({ width / 2, 168 }, 22, T.bootLines[1])
+  boot.line.color = { 1, 1, 1, 0 }
+  local tip = label({ width / 2, 62 }, 18, T.skip)
+  tip.color = { 1, 1, 1, 0.22 }
+
+  ui.rect(canvas, "boot-track", { width / 2 - 280, 205 }, { 560, 3 }, { 1, 1, 1, 0.16 }, { 0, 0.5 })
+  local bar = ui.rect(canvas, "boot-bar", { width / 2 - 280, 205 }, { 560, 3 }, { 1, 1, 1, 0.9 }, { 0, 0.5 })
+  bar.localScale = { 0.002, 1, 1 }
+  boot.bar = bar
+
+  -- any tap ends it: the game's own title takes over from there
+  ui.tappable(ui.rect(canvas, "boot-skip", { width / 2, 540 }, { width, 1080 }, { 0, 0, 0, 0 }, { 0.5, 0.5 }),
+    dropBoot)
+end
+
+if booting() then pcall(bootArt) end -- read it here, in the game's own loading, rather than in the scene change
 
 -- the title screen is told by its own ui, not by the name of its scene: the game has had a few of those
 local function titleShown()
@@ -384,27 +480,92 @@ end
 -- frame by frame ---------------------------------------------------------------------------------------------------
 
 on("update", function()
+  -- the boot animation only ever writes transforms and one canvas group: the bar is filled with a scale, so nothing
+  -- here rebuilds the canvas sixty times a second
+  if boot then
+    local life = now() - boot.start
+    if life - boot.beat >= 1 / 30 or life < boot.beat then
+      boot.beat = life
+      local fade = life > BOOT and math.max(0, 1 - (life - BOOT) / BOOT_FADE) or 1
+      -- each part is written only while it is still moving, so a settled boot costs nothing a frame
+      if boot.group and il2cpp.alive(boot.group) and (fade < 1 or not boot.shown) then
+        boot.group.alpha = fade
+        if fade >= 1 then boot.shown = true end
+      end
+      if boot.planet and il2cpp.alive(boot.planet) and not boot.planetDone then
+        local rise = math.min(1, life / 1.6)
+        boot.planet.color = { 1, 1, 1, math.min(1, life / 0.8) }
+        boot.planet.localScale = { 0.94 + 0.06 * rise, 0.94 + 0.06 * rise, 1 }
+        if rise >= 1 then boot.planetDone = true end
+      end
+      if boot.bar and il2cpp.alive(boot.bar) and not boot.barDone then
+        local progress = math.min(1, life / BOOT)
+        boot.bar.localScale = { math.max(0.002, 1 - (1 - progress) ^ 3), 1, 1 }
+        if progress >= 1 then boot.barDone = true end
+      end
+      if boot.word and il2cpp.alive(boot.word) and not boot.wordDone then
+        local alpha = 0.95 * math.min(1, math.max(0, (life - 0.25) / 0.6))
+        boot.word.color = { 1, 1, 1, alpha }
+        if alpha >= 0.95 then boot.wordDone = true end
+      end
+      if boot.line and il2cpp.alive(boot.line) then
+        local which = life < 0.8 and 1 or (life < 1.5 and 2 or 3)
+        if which ~= boot.which then boot.which = which boot.line.text = T.bootLines[which] end
+        if not boot.lineDone then
+          local alpha = 0.42 * math.min(1, math.max(0, (life - 0.5) / 0.6))
+          boot.line.color = { 1, 1, 1, alpha }
+          if alpha >= 0.42 then boot.lineDone = true end
+        end
+      end
+    end
+    if life > BOOT + BOOT_FADE then dropBoot() end
+  end
+
   if live then
-    local life = now() - live.start
-    if live.group and il2cpp.alive(live.group) then live.group.alpha = math.min(1, life / 0.6) end
-
-    -- the picture creeps closer for as long as the screen is up
-    if live.picture and il2cpp.alive(live.picture) then
-      local zoom = 1 + 0.05 * math.min(1, life / 14)
-      live.picture.localScale = { zoom, zoom, 1 }
+    -- one step of the build a frame: the screen comes up without a single long frame behind it
+    local pending = live.pending
+    if pending and #pending > 0 then
+      local step = table.remove(pending, 1)
+      local ok, why = pcall(step)
+      if not ok then print("start-screen: " .. tostring(why)) end
+      if #pending == 0 then live.ready = now() end
     end
 
-    if live.hint and il2cpp.alive(live.hint) then
-      live.hint.color = { 1, 1, 1, 0.55 + 0.45 * math.abs(math.sin(life * 1.7)) }
-    end
+    -- the fade runs at thirty steps a second, everything else at twelve: a text or colour write on a text rebuilds the
+    -- canvas, so it is done when it changes rather than every frame
+    local life = now() - (live.ready or live.start)
+    local gap = life < 0.8 and 1 / 30 or 1 / 12
+    if not live.beat or now() - live.beat >= gap then
+      live.beat = now()
+      if live.group and il2cpp.alive(live.group) and not live.faded then
+        local alpha = math.min(1, life / 0.6)
+        live.group.alpha = alpha
+        if alpha >= 1 then live.faded = true end
+      end
 
-    if live.loading and il2cpp.alive(live.loading) then
-      if audio and audio.job then
-        live.loading.text, live.loading.color = T.loading, { 1, 1, 1, 0.5 }
-      elseif audio then
-        live.loading.text, live.loading.color = "♪", { 1, 1, 1, 0.28 }
-      else
-        live.loading.text = ""
+      -- the picture creeps closer for a while, then settles and is left alone
+      if live.picture and il2cpp.alive(live.picture) and life < 16 then
+        local zoom = 1 + 0.05 * math.min(1, life / 14)
+        live.picture.localScale = { zoom, zoom, 1 }
+      end
+
+      if live.hint and il2cpp.alive(live.hint) then
+        live.hint.color = { 1, 1, 1, 0.55 + 0.45 * math.abs(math.sin(life * 1.7)) }
+      end
+
+      if live.loading and il2cpp.alive(live.loading) then
+        local text, colour
+        if audio and audio.job then
+          text, colour = T.loading, { 1, 1, 1, 0.5 }
+        elseif audio then
+          text, colour = "♪", { 1, 1, 1, 0.28 }
+        else
+          text = ""
+        end
+        if text ~= live.loadingText then
+          live.loadingText = text
+          live.loading.text, live.loading.color = text, colour or { 1, 1, 1, 0.28 }
+        end
       end
     end
   end
@@ -449,6 +610,8 @@ on("scene", function(name)
   if live then dropScreen() end
   if audio and not audio.fading then audio.fading = now() end
   showingSince = name and name:find(SPLASH) and now() or nil
+  -- the boot covers the title from the first frame of the splash scene, before the game's own ui is up
+  if showingSince then beginBoot() else dropBoot() end
   probe()
 end)
 
@@ -469,6 +632,7 @@ end)
 
 on("unload", function()
   dropScreen()
+  dropBoot()
   dropAudio()
 end)
 
@@ -614,6 +778,7 @@ local HELP = {
   { "Preview 先在这里看，再重启看真的", "Preview here first, then restart for real" },
   { "排错：Open the log 搜 start-screen:", "Trouble: Open the log, search start-screen:" },
   { "什么都不选也行：自带的图和自带的歌", "Nothing picked? The sample art and song play" },
+  { "开机动画：土星 OS，可在设置里关掉", "Boot animation: Saturn OS, off if you like" },
 }
 
 local function showHelp()
