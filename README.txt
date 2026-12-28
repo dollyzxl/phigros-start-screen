@@ -36,6 +36,11 @@ Tapping the screen still starts the game, exactly like the stock title screen.
     Plus a custom title line, fade in and out, a slow push-in, a blinking
     "tap to start" and a hint while the music loads.
 
+  - 中英双语，默认英文：设置里第一行 Language / 语言 选「中文」即切成中文，
+    切换后点重载一次生效。
+    Bilingual, English by default: the first row of its tab, Language / 语言,
+    switches to Chinese; the rows are rewritten at load, so reload to see it.
+
 
 --------------------------------------------------------------------------------
  二、安装  /  2. Installing
@@ -82,13 +87,16 @@ Restart the game afterwards; the mod's rows are in Settings -> Start screen.
  三、设置项  /  3. Settings
 --------------------------------------------------------------------------------
 
-  自定义启动画面        总开关，关掉就和原版一样。
+  Language / 语言        English（默认）或 中文，切换后点重载。
+ Language / 语言        English (default) or 中文. Reload after switching.
+
+ 自定义启动画面        总开关，关掉就和原版一样。
   Custom start screen   Master switch; off means the stock title screen.
 
   画面                  自定义图片：用自己的图（默认先用 mod 自带的 start.png）。
                        谱面曲绘：用所选谱面的插画。
-  Picture               Your own image: a picture of yours (start.png ships as the
-                       default). Chart art: the illustration of the chart picked.
+  Picture               Custom image (default): a picture of yours (start.png
+                       ships as the default). Chart art: the picked chart's art.
 
   音乐                  自定义音乐：播自己的音频。
                        游戏原声：保留游戏标题画面的音乐。
@@ -101,7 +109,7 @@ Restart the game afterwards; the mod's rows are in Settings -> Start screen.
   Volume                0 – 1.
 
   显示曲目信息          选了谱面时，是否在画面上显示曲名、曲师、难度、谱师。
-  Show the chart        With a chart picked, show its title, composer, difficulty
+  Show the chart info   With a chart picked, show its title, composer, difficulty
                        and charter on the screen.
 
   选择谱面              打开曲目列表（可按曲名 / 曲师搜索），点一首再选难度
@@ -111,22 +119,25 @@ Restart the game afterwards; the mod's rows are in Settings -> Start screen.
 
   选择图片              从系统文件选择器挑一张图，自动存进
                        phigros++/start-screen/。
-  Pick a picture        Choose an image with the system file picker; it is stored
+  Pick the image        Choose an image with the system file picker; it is stored
                        in phigros++/start-screen/.
 
   选择音乐              挑一段音频，同上。
-  Pick music            Choose an audio file, same as above.
+  Pick the music        Choose an audio file, same as above.
 
   标题文字              没选谱面时，画面上那个大标题写什么。
-  Title line            What the big title says when no chart is picked.
+  Title text            What the big title says when no chart is picked.
 
   预览                  当场在当前界面预览一次（点屏幕任意处关闭，15 秒自动关）。
   Preview               Preview the screen right here (tap anywhere to close, it
                        closes by itself after 15 seconds).
 
-所有选择都记在 phigros++/start-screen.json，重启后还在。
+所有选择都记在 phigros++/start-screen.json，重启后还在。设置行的文字在 mod
+加载时写一次，切了语言之后点重载，行名才会跟着换。
 
 Everything picked is saved in phigros++/start-screen.json and survives a restart.
+The rows' texts are written once when the mod loads: after switching the language,
+reload for the row names to change.
 
 
 --------------------------------------------------------------------------------

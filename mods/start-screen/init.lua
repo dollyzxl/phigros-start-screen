@@ -8,6 +8,9 @@
 --
 -- what the player picks is kept in phigros++/start-screen.json and phigros++/start-screen/.
 --
+-- english is this mod's own language; the first row of its tab, "Language / 语言", switches to chinese. the
+-- rows are written once at load, so a change shows after phigrospp's reload.
+--
 -- the game's audio is only ever muted while ours plays, and the title screen's own music comes back the moment ours
 -- stops: this mod draws and plays, it never touches the chart.
 
@@ -19,20 +22,68 @@ local TAB, SCENE, MUSIC = "Start screen", "SplashScene3", "Start screen music"
 local LEVELS = { "EZ", "HD", "IN", "AT" }
 local IMAGES, SOUNDS = { "png", "jpg", "jpeg" }, { "ogg", "opus", "mp3", "wav", "flac", "m4a" }
 local BIG = 24 * 1000 * 1000 -- a sound bigger than this decodes to more memory than a phone has
-local CUSTOM, ART = "自定义图片", "谱面曲绘"
 
 local DIR = phigrospp.dir()
 if DIR:sub(-1) ~= "/" then DIR = DIR .. "/" end
 local STORE, FOLDER = phigrospp.root .. "/start-screen.json", phigrospp.root .. "/start-screen"
 
+-- english is the mod's own language, picked in the settings; the rows are written once at load, so a change shows
+-- after a reload
+local TEXT = {
+  english = {
+    enabled = "Custom start screen", picture = "Picture", custom = "Custom image", art = "Chart art",
+    music = "Music", own = "Custom music", game = "Game's own music", loop = "Loop the music",
+    volume = "Volume", chrome = "Show the chart info",
+    tagline = "Custom start screen", charter = "Charter ",
+    tap = "Tap to start", loading = "♪  Loading the music…",
+    pickChart = "Pick a chart", chart = "Chart  ·  %s [%s]",
+    viewTitle = "Pick the chart for the start screen", viewNote = "Tap a song, then a difficulty",
+    search = "Search a title or a composer", empty = "No song matches",
+    chooseImage = "Pick the image", chooseMusic = "Pick the music", title = "Title text", preview = "Preview",
+    noImage = "No image was picked", imageUnread = "Couldn't save the image",
+    imageSaved = "Image saved, tap Preview to see it",
+    noMusic = "No music was picked", musicUnread = "Couldn't save the music",
+    musicSaved = "Music saved, tap Preview to hear it",
+    tooBig = "The music is too big, pick a clip of about a minute",
+    unreadable = "Couldn't read the music, try another file",
+    titleAsk = "The title on the start screen", titleCleared = "Title cleared", titleSet = "Title: %s",
+    chartSet = "Start screen: %s  [%s]",
+    noPreview = "The preview couldn't be drawn, see the log", closePreview = "Tap anywhere to close the preview",
+  },
+  chinese = {
+    enabled = "自定义启动画面", picture = "画面", custom = "自定义图片", art = "谱面曲绘",
+    music = "音乐", own = "自定义音乐", game = "游戏原声", loop = "循环播放音乐",
+    volume = "音乐音量", chrome = "显示曲目信息",
+    tagline = "自定义启动画面", charter = "谱师 ",
+    tap = "点击屏幕开始", loading = "♪ 正在加载音乐…",
+    pickChart = "选择谱面", chart = "谱面  ·  %s [%s]",
+    viewTitle = "选择启动画面的谱面", viewNote = "点一下曲目，再选难度",
+    search = "搜索曲名或曲师", empty = "没有这样的曲子",
+    chooseImage = "选择图片", chooseMusic = "选择音乐", title = "标题文字", preview = "预览",
+    noImage = "没有选图片", imageUnread = "图片存不下来",
+    imageSaved = "图片已保存，点「预览」看看",
+    noMusic = "没有选音乐", musicUnread = "音乐存不下来",
+    musicSaved = "音乐已保存，点「预览」听听",
+    tooBig = "启动音乐太大，请换成 1 分钟左右的片段",
+    unreadable = "启动音乐读不出来，请换一个文件",
+    titleAsk = "启动画面上的标题", titleCleared = "标题已清空", titleSet = "标题：%s",
+    chartSet = "启动画面：%s  [%s]",
+    noPreview = "预览画不出来，看日志", closePreview = "点屏幕任意处关闭预览",
+  },
+}
+
 -- settings --------------------------------------------------------------------------------------------------------
 
-local enabled = setting("自定义启动画面", true, TAB)
-local pictureBy = setting("画面", CUSTOM, { CUSTOM, ART }, TAB)
-local musicBy = setting("音乐", "自定义音乐", { "自定义音乐", "游戏原声" }, TAB)
-local looped = setting("循环播放音乐", true, TAB)
-local volume = setting("音乐音量", 0.7, { 0, 1, step = 0.05 }, TAB)
-local chrome = setting("显示曲目信息", true, TAB)
+local tongue = setting("Language / 语言", "English", { "English", "中文", hint = "English by default" }, TAB)
+local T = TEXT[tongue() == "中文" and "chinese" or "english"]
+local CUSTOM, ART = T.custom, T.art
+
+local enabled = setting(T.enabled, true, TAB)
+local pictureBy = setting(T.picture, CUSTOM, { CUSTOM, ART }, TAB)
+local musicBy = setting(T.music, T.own, { T.own, T.game }, TAB)
+local looped = setting(T.loop, true, TAB)
+local volume = setting(T.volume, 0.7, { 0, 1, step = 0.05 }, TAB)
+local chrome = setting(T.chrome, true, TAB)
 
 -- what the player picked, kept as json so a restart keeps it ---------------------------------------------------------
 
@@ -110,9 +161,9 @@ local function play(path)
   dropAudio()
   local bytes = size(path)
   if not bytes or bytes == 0 then return end
-  if bytes > BIG then return toast("启动音乐太大，请换成 1 分钟左右的片段") end
+  if bytes > BIG then return toast(T.tooBig) end
   local ok, job = pcall(phigrospp.decode, path)
-  if ok and job then audio = { job = job } else toast("启动音乐读不出来，请换一个文件") end
+  if ok and job then audio = { job = job } else toast(T.unreadable) end
 end
 
 -- the game's own title music, muted while ours plays and put back as it was once ours is gone
@@ -229,13 +280,13 @@ local function build(preview)
       local plate = ui.rect(canvas, "start-plate", { 60, 134 }, { 200, 56 }, C[level] or C.SP)
       plate.raycastTarget = false
       text({ 160, 134 }, 32, ("%s  %.1f"):format(level or "", one.constant or 0), C.white, 4, { 0.5, 0.5 })
-      if one.charter and one.charter ~= "" then text({ 60, 86 }, 24, "谱师 " .. one.charter, C.dim) end
+      if one.charter and one.charter ~= "" then text({ 60, 86 }, 24, T.charter .. one.charter, C.dim) end
     else
       text({ 60, 252 }, 64, state.title ~= "" and state.title or "Phigros++", C.white, 3, nil, true)
-      text({ 60, 198 }, 30, "自定义启动画面", C.dim)
+      text({ 60, 198 }, 30, T.tagline, C.dim)
     end
 
-    live.hint = text({ width - 60, 150 }, 30, "点击屏幕开始", C.white, 5, { 1, 0.5 })
+    live.hint = text({ width - 60, 150 }, 30, T.tap, C.white, 5, { 1, 0.5 })
     live.loading = text({ width - 60, 106 }, 24, "", C.dim, 5, { 1, 0.5 })
   end
 
@@ -246,7 +297,7 @@ local function build(preview)
   end
 
   local path = sound()
-  if path and (preview or musicBy() == "自定义音乐") then
+  if path and (preview or musicBy() == T.own) then
     muteGame()
     play(path)
     -- the title's music may start a moment after the scene does
@@ -274,7 +325,7 @@ on("update", function()
 
     if live.loading and il2cpp.alive(live.loading) then
       if audio and audio.job then
-        live.loading.text, live.loading.color = "♪ 正在加载音乐…", { 1, 1, 1, 0.5 }
+        live.loading.text, live.loading.color = T.loading, { 1, 1, 1, 0.5 }
       elseif audio then
         live.loading.text, live.loading.color = "♪", { 1, 1, 1, 0.28 }
       else
@@ -327,7 +378,7 @@ on("scene", function(name)
 end)
 
 on("setting", function(label, value)
-  if label == "音乐音量" and audio and audio.source and il2cpp.alive(audio.source) and not audio.fading then
+  if label == T.volume and audio and audio.source and il2cpp.alive(audio.source) and not audio.fading then
     pcall(function() audio.source.volume = value end)
   end
 end)
@@ -339,7 +390,7 @@ end)
 
 -- the settings -----------------------------------------------------------------------------------------------------
 
-local view = ui.view("Start screen")
+local view = ui.view(TAB)
 local filter = ""
 
 local function keep(data, extension)
@@ -370,7 +421,7 @@ local function chooseLevel(s)
   state.chart = { id = s.id, level = level }
   save()
   view.hide()
-  toast(("启动画面：%s  [%s]"):format(s.name, level))
+  toast(T.chartSet:format(s.name, level))
 end
 
 local function songsOf(text)
@@ -392,10 +443,10 @@ function pick()
   local list = songsOf(filter)
   view.part("all", filter, function(root)
     view.back(root, view.hide)
-    view.text(root, { view.left, view.top }, 44, "选择启动画面的谱面")
-    view.text(root, { view.width - view.left, view.top }, 26, "点一下曲目，再选难度", C.dim, 5, { 1, 0.5 })
+    view.text(root, { view.left, view.top }, 44, T.viewTitle)
+    view.text(root, { view.width - view.left, view.top }, 26, T.viewNote, C.dim, 5, { 1, 0.5 })
     view.field(root, { view.left, view.top - 158 }, { 760, 76 }, {
-      hint = "搜索曲名或曲师",
+      hint = T.search,
       value = filter,
       size = 30,
       done = function(text)
@@ -406,7 +457,7 @@ function pick()
     view.rows(root, {
       bottom = 40,
       height = 88,
-      empty = "没有这样的曲子",
+      empty = T.empty,
       more = function(count)
         local page = {}
         for i = count + 1, math.min(#list, count + 40) do page[#page + 1] = list[i] end
@@ -423,47 +474,47 @@ end
 
 button(function()
   local s, level = chart()
-  return s and ("选择谱面  ·  %s [%s]"):format(s.name, level) or "选择谱面"
+  return s and T.chart:format(s.name, level) or T.pickChart
 end, pick, TAB)
 
-button("选择图片", function()
+button(T.chooseImage, function()
   local data, name = phigrospp.pick("image/*")
-  if not data then return toast(name or "没有选图片") end
+  if not data then return toast(name or T.noImage) end
   local extension = (name or ""):match("%.(%w+)$") or "png"
   local path = keep(data, extension)
-  if not path then return toast("图片存不下来") end
+  if not path then return toast(T.imageUnread) end
   local before = state.image
   state.image = path
   save()
   forgotten(before)
-  toast("图片已保存，点「预览」看看")
+  toast(T.imageSaved)
 end, TAB)
 
-button("选择音乐", function()
+button(T.chooseMusic, function()
   local data, name = phigrospp.pick("audio/*", "application/ogg", "application/octet-stream")
-  if not data then return toast(name or "没有选音乐") end
-  if #data > BIG then return toast("音乐太大，请换成 1 分钟左右的片段") end
+  if not data then return toast(name or T.noMusic) end
+  if #data > BIG then return toast(T.tooBig) end
   local extension = (name or ""):match("%.(%w+)$") or "ogg"
   local path = keep(data, extension)
-  if not path then return toast("音乐存不下来") end
+  if not path then return toast(T.musicUnread) end
   local before = state.music
   state.music = path
   save()
   forgotten(before)
-  toast("音乐已保存，点「预览」听听")
+  toast(T.musicSaved)
 end, TAB)
 
-button("标题文字", function()
-  local title = ui.ask("启动画面上的标题", state.title)
+button(T.title, function()
+  local title = ui.ask(T.titleAsk, state.title)
   if title == nil then return end
   state.title = title
   save()
-  toast(title == "" and "标题已清空" or "标题：" .. title)
+  toast(title == "" and T.titleCleared or T.titleSet:format(title))
 end, TAB)
 
-button("预览", function()
+button(T.preview, function()
   local ok = pcall(build, true)
-  if not ok then return toast("预览画不出来，看日志") end
-  toast("点屏幕任意处关闭预览")
+  if not ok then return toast(T.noPreview) end
+  toast(T.closePreview)
   after(15, dropScreen)
 end, TAB)
