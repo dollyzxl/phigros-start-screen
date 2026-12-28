@@ -258,10 +258,20 @@ local function sceneFont()
   if looked then return menu end
 end
 
+-- a sprite's pixel size: unity keeps it in the four fields of a Rect, under the names m_Width and m_Height
+local function rectSize(sprite)
+  local ok, w, h = pcall(function()
+    local rect = sprite.rect
+    if not rect then return end
+    return rect.m_Width or rect.width, rect.m_Height or rect.height
+  end)
+  if ok and tonumber(w) and tonumber(h) then return w, h end
+end
+
 -- a picture covering the screen, cut around its middle rather than stretched
 local function cover(canvas, width, sprite)
-  local scaled, w, h = pcall(function() return sprite.rect.width, sprite.rect.height end)
-  local aspect = scaled and h > 0 and w / h or 16 / 9
+  local w, h = rectSize(sprite)
+  local aspect = w and h and h > 0 and w / h or 16 / 9
   local wide = aspect > width / 1080
   local image = ui.rect(canvas, "start-picture", { width / 2, 540 },
     wide and { 1080 * aspect, 1080 } or { width, width / aspect }, { 1, 1, 1, 1 }, { 0.5, 0.5 })
@@ -414,13 +424,13 @@ local function beginBoot()
 
   ui.rect(canvas, "boot-black", { width / 2, 540 }, { width, 1080 }, C.dark, { 0.5, 0.5 })
 
-  local scaled, sw, sh = pcall(function() return sprite.rect.width, sprite.rect.height end)
-  local aspect = scaled and sw > 0 and sh / sw or 0.727
+  local sw, sh = rectSize(sprite)
+  local aspect = sw and sh and sw > 0 and sh / sw or 0.727
   local planet = ui.rect(canvas, "boot-planet", { width / 2, 612 }, { 760, 760 * aspect }, { 1, 1, 1, 0 }, { 0.5, 0.5 })
   planet.sprite, planet.raycastTarget = sprite, false
   boot.planet = planet
 
-  local font = ui.menuFont()
+  local font = sceneFont()
   local function label(pos, size, value, alignment)
     local one = ui.text(canvas, "boot-text", font, pos, { 0, 0 }, size, alignment or 4, { 0.5, 0.5 })
     one.text, one.color, one.raycastTarget = value, { 1, 1, 1, 0 }, false
@@ -611,7 +621,12 @@ on("scene", function(name)
   if audio and not audio.fading then audio.fading = now() end
   showingSince = name and name:find(SPLASH) and now() or nil
   -- the boot covers the title from the first frame of the splash scene, before the game's own ui is up
-  if showingSince then beginBoot() else dropBoot() end
+  if showingSince then
+    local ok, why = pcall(beginBoot)
+    if not ok then print("start-screen: boot " .. tostring(why)) end
+  else
+    dropBoot()
+  end
   probe()
 end)
 
