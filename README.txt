@@ -231,6 +231,23 @@ That is roughly 21 MB per minute at 44.1 kHz stereo. Therefore:
     README.txt      本文件，中英对照  /  this file, Chinese and English
 
 
+--------------------------------------------------------------------------------
+ 九、相关  /  9. Links
+--------------------------------------------------------------------------------
+
+  - Phigros++ 本体 / the app itself
+        https://github.com/ggmolly/PhigrosPlusPlus
+
+  - 官方文档（wiki）  /  official documentation (wiki)
+        https://github.com/ggmolly/PhigrosPlusPlus/wiki
+    本 mod 用到的 setting、button、ui.screen、ui.view、ui.cover、phigrospp.decode、
+    phigrospp.pick 都在「Mod API」一页。
+    setting, button, ui.screen, ui.view, ui.cover, phigrospp.decode and
+    phigrospp.pick are all on the "Mod API" page.
+
+  - 中英对照说明  /  this bilingual readme
+        README.txt
+
 ================================================================================
  完毕  /  End
 ================================================================================

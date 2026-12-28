@@ -94,3 +94,9 @@ mods/start-screen/
 init.lua        全部逻辑（约 460 行，纯 Lua，无外部依赖）
 start.png       自带的示例启动图
 ```
+
+## 相关 / Links
+
+- Phigros++ 本体：<https://github.com/ggmolly/PhigrosPlusPlus>
+- 官方文档（wiki）：<https://github.com/ggmolly/PhigrosPlusPlus/wiki> —— 本 mod 用到的 `setting`、`button`、`ui.screen`、`ui.view`、`ui.cover`、`phigrospp.decode`、`phigrospp.pick` 都在「Mod API」一页
+- 中英对照说明：见 `README.txt`
