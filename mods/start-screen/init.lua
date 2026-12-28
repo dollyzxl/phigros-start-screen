@@ -151,10 +151,8 @@ local function sound(id)
   local path
   if id and id ~= "" then
     path = named(id) or named(id:sub(-2) == ".0" and id:sub(1, -3) or id .. ".0") -- the ids end with ".0", the file may not
-  else
-    path = named(BUNDLED)
   end
-  return path or first("start", SOUNDS)
+  return path or first("start", SOUNDS) or named(BUNDLED) -- a chart without a file of its own still gets music
 end
 
 -- the chart the player picked and the level shown for it: theirs, else the one the song's art is of, else the last it
