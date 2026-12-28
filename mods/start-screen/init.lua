@@ -417,7 +417,8 @@ local function beginBoot()
   if boot or not booting() then return end
   local sprite = bootArt()
   if not sprite then return print("start-screen: no boot art, no boot animation") end
-  local canvas, width = ui.screen("Start screen boot", 89)
+  -- above the start screen's own canvas (90), so the boot covers it and reveals it as it fades
+  local canvas, width = ui.screen("Start screen boot", 100)
 
   local group = canvas.gameObject:AddComponent(UE.CanvasGroup)
   boot = { canvas = canvas, start = now(), group = group, beat = 0 }
@@ -428,7 +429,8 @@ local function beginBoot()
   local aspect = sw and sh and sw > 0 and sh / sw or 0.727
   local planet = ui.rect(canvas, "boot-planet", { width / 2, 612 }, { 760, 760 * aspect }, { 1, 1, 1, 0 }, { 0.5, 0.5 })
   planet.sprite, planet.raycastTarget = sprite, false
-  boot.planet = planet
+  -- an Image has a colour but no scale: the size lives on its transform
+  boot.planetArt, boot.planet = planet, planet.transform
 
   local font = sceneFont()
   local function label(pos, size, value, alignment)
@@ -445,8 +447,8 @@ local function beginBoot()
 
   ui.rect(canvas, "boot-track", { width / 2 - 280, 205 }, { 560, 3 }, { 1, 1, 1, 0.16 }, { 0, 0.5 })
   local bar = ui.rect(canvas, "boot-bar", { width / 2 - 280, 205 }, { 560, 3 }, { 1, 1, 1, 0.9 }, { 0, 0.5 })
-  bar.localScale = { 0.002, 1, 1 }
-  boot.bar = bar
+  boot.bar = bar.transform
+  boot.bar.localScale = { 0.002, 1, 1 }
 
   -- any tap ends it: the game's own title takes over from there
   ui.tappable(ui.rect(canvas, "boot-skip", { width / 2, 540 }, { width, 1080 }, { 0, 0, 0, 0 }, { 0.5, 0.5 }),
@@ -489,46 +491,58 @@ end
 
 -- frame by frame ---------------------------------------------------------------------------------------------------
 
-on("update", function()
-  -- the boot animation only ever writes transforms and one canvas group: the bar is filled with a scale, so nothing
-  -- here rebuilds the canvas sixty times a second
-  if boot then
-    local life = now() - boot.start
-    if life - boot.beat >= 1 / 30 or life < boot.beat then
-      boot.beat = life
-      local fade = life > BOOT and math.max(0, 1 - (life - BOOT) / BOOT_FADE) or 1
-      -- each part is written only while it is still moving, so a settled boot costs nothing a frame
-      if boot.group and il2cpp.alive(boot.group) and (fade < 1 or not boot.shown) then
-        boot.group.alpha = fade
-        if fade >= 1 then boot.shown = true end
-      end
-      if boot.planet and il2cpp.alive(boot.planet) and not boot.planetDone then
-        local rise = math.min(1, life / 1.6)
-        boot.planet.color = { 1, 1, 1, math.min(1, life / 0.8) }
-        boot.planet.localScale = { 0.94 + 0.06 * rise, 0.94 + 0.06 * rise, 1 }
-        if rise >= 1 then boot.planetDone = true end
-      end
-      if boot.bar and il2cpp.alive(boot.bar) and not boot.barDone then
-        local progress = math.min(1, life / BOOT)
-        boot.bar.localScale = { math.max(0.002, 1 - (1 - progress) ^ 3), 1, 1 }
-        if progress >= 1 then boot.barDone = true end
-      end
-      if boot.word and il2cpp.alive(boot.word) and not boot.wordDone then
-        local alpha = 0.95 * math.min(1, math.max(0, (life - 0.25) / 0.6))
-        boot.word.color = { 1, 1, 1, alpha }
-        if alpha >= 0.95 then boot.wordDone = true end
-      end
-      if boot.line and il2cpp.alive(boot.line) then
-        local which = life < 0.8 and 1 or (life < 1.5 and 2 or 3)
-        if which ~= boot.which then boot.which = which boot.line.text = T.bootLines[which] end
-        if not boot.lineDone then
-          local alpha = 0.42 * math.min(1, math.max(0, (life - 0.5) / 0.6))
-          boot.line.color = { 1, 1, 1, alpha }
-          if alpha >= 0.42 then boot.lineDone = true end
-        end
-      end
-    end
+-- the boot animation only writes transforms, colours and one canvas group: the bar is filled with a scale, so
+-- nothing here rebuilds the canvas sixty times a second. each part is written only while it is still moving
+local function bootFrame()
+  local life = now() - boot.start
+  if not (life - boot.beat >= 1 / 30 or life < boot.beat) then
     if life > BOOT + BOOT_FADE then dropBoot() end
+    return
+  end
+  boot.beat = life
+  local fade = life > BOOT and math.max(0, 1 - (life - BOOT) / BOOT_FADE) or 1
+  if boot.group and il2cpp.alive(boot.group) and (fade < 1 or not boot.shown) then
+    boot.group.alpha = fade
+    if fade >= 1 then boot.shown = true end
+  end
+  if not boot.planetDone and boot.planetArt and il2cpp.alive(boot.planetArt) then
+    local rise = math.min(1, life / 1.6)
+    boot.planetArt.color = { 1, 1, 1, math.min(1, life / 0.8) }
+    if boot.planet and il2cpp.alive(boot.planet) then
+      boot.planet.localScale = { 0.94 + 0.06 * rise, 0.94 + 0.06 * rise, 1 }
+    end
+    if rise >= 1 then boot.planetDone = true end
+  end
+  if boot.bar and il2cpp.alive(boot.bar) and not boot.barDone then
+    local progress = math.min(1, life / BOOT)
+    boot.bar.localScale = { math.max(0.002, 1 - (1 - progress) ^ 3), 1, 1 }
+    if progress >= 1 then boot.barDone = true end
+  end
+  if boot.word and il2cpp.alive(boot.word) and not boot.wordDone then
+    local alpha = 0.95 * math.min(1, math.max(0, (life - 0.25) / 0.6))
+    boot.word.color = { 1, 1, 1, alpha }
+    if alpha >= 0.95 then boot.wordDone = true end
+  end
+  if boot.line and il2cpp.alive(boot.line) then
+    local which = life < 0.8 and 1 or (life < 1.5 and 2 or 3)
+    if which ~= boot.which then boot.which = which boot.line.text = T.bootLines[which] end
+    if not boot.lineDone then
+      local alpha = 0.42 * math.min(1, math.max(0, (life - 0.5) / 0.6))
+      boot.line.color = { 1, 1, 1, alpha }
+      if alpha >= 0.42 then boot.lineDone = true end
+    end
+  end
+  if life > BOOT + BOOT_FADE then dropBoot() end
+end
+
+on("update", function()
+  -- a frame of the boot that goes wrong says so once and lets go of the animation, never of the title screen
+  if boot then
+    local ok, why = pcall(bootFrame)
+    if not ok then
+      print("start-screen: boot frame " .. tostring(why))
+      dropBoot()
+    end
   end
 
   if live then

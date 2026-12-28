@@ -336,8 +336,8 @@ That is roughly 21 MB per minute at 44.1 kHz stereo. Therefore:
  九、文件  /  9. Files
 --------------------------------------------------------------------------------
 
-    init.lua        全部逻辑（约 826 行，纯 Lua，无外部依赖，中英双语）
-                    all of the logic (~826 lines, plain Lua, no dependencies,
+    init.lua        全部逻辑（约 840 行，纯 Lua，无外部依赖，中英双语）
+                    all of the logic (~840 lines, plain Lua, no dependencies,
                     english and chinese)
     start.png       自带的示例启动图（1920×1080）
                     the sample start screen picture (1920x1080)

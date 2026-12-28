@@ -141,7 +141,7 @@ Phigros++ 设置里的「Open the log」，搜 `start-screen:`：
 ## 文件
 
 ```
-init.lua                            全部逻辑（约 826 行，纯 Lua，无外部依赖，中英双语）
+init.lua                            全部逻辑（约 840 行，纯 Lua，无外部依赖，中英双语）
 start.png                          自带的示例启动图（1920×1080）
 saturn.png                         开机动画用的土星（1200×872，透明底）
 DesultorySignals.technoplanet.ogg   自带的示例音乐（2:30，48 kHz 立体声）
