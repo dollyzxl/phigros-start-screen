@@ -615,6 +615,7 @@ local HELP = {
   { "选完谱面弹出的提示里就有曲目 id", "The toast after picking tells the id" },
   { "Preview 先在这里看，再重启看真的", "Preview here first, then restart for real" },
   { "排错：Open the log 搜 start-screen:", "Trouble: Open the log, search start-screen:" },
+  { "什么都不选也行：自带的图和自带的歌", "Nothing picked? The sample art and song play" },
 }
 
 local function showHelp()
